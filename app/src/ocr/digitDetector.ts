@@ -63,7 +63,13 @@ export const digitDetector: DigitDetector = {
         boxes.push({ x: minX, y: minY, w, h });
     }
     const readings = await digitsV2.recognize(boxes.map(b => crop(g, b)));
-    return readings.filter(r => r.digit !== 0).map((r, i) => ({ ...r, box: boxes[i], size: boxes[i].h >= cell * 0.45 ? "main" : boxes[i].h <= cell * 0.35 ? "small" : "unsure" }));
+    // Filter keeps the component index. Mapping the filtered array by its new index
+    // attached later boxes to earlier digits.
+    return readings.flatMap((r, i) => r.digit === 0 ? [] : [{
+      ...r,
+      box: boxes[i],
+      size: boxes[i].h >= cell * 0.45 ? "main" as const : boxes[i].h <= cell * 0.35 ? "small" as const : "unsure" as const,
+    }]);
   },
 };
 

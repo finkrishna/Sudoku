@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url)
 const url = pathToFileURL(require.resolve('../tensorflow/downloads/js/node_modules/@tensorflow/tfjs')).href
 registerHooks({
   resolve(id, context, next) {
+    if (id === "./cleanup") return next("./cleanup.ts", context)
     return next(id === '@tensorflow/tfjs' ? url : id, context)
   }
 })
@@ -29,6 +30,12 @@ await Promise.all([digitsV2.load(), digitsV2.load()])
 const batch = Array.from({ length: 81 }, (_, i) => crops[i % crops.length])
 const singles = []
 for (const crop of crops) singles.push(...await digitsV2.recognize([crop]))
+for (const [name, digit] of Object.entries({ pencil: 7, touching: 7, 'thin-one': 1, specks: 0 })) {
+  const i = fixtures.findIndex(f => f.name === name)
+  assert.ok(i >= 0, name)
+  assert.equal(singles[i].digit, digit, name)
+}
+console.log('Four synthetic risk cases passed')
 const results = await digitsV2.recognize(batch)
 assert.equal(results.length, 81)
 results.forEach(({ digit, confidence, kind }, i) => {

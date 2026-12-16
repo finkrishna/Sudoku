@@ -20,6 +20,6 @@ if __name__ == '__main__':
     print(matrix)
     for name, samples in [('reserved', held), ('original', printed()),
                           ('mnist', handwritten())]:
-        prepare(name, ((digit, cell(im)) for digit, im in samples))
+        prepare(name, ((digit, cell(im, raw_cell=False)) for digit, im in samples))
     rng = np.random.default_rng(82)
     prepare('blanks', ((0, augment(None, rng)) for _ in range(2000)))

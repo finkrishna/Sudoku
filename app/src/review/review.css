@@ -1,0 +1,165 @@
+.review {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  background: #f7f6f3;
+  color: #161616;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.review *,
+.review *::before,
+.review *::after {
+  box-sizing: border-box;
+}
+
+.review h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+}
+
+.review h2 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.lede,
+.hint,
+.model-id,
+.legend,
+.status p {
+  margin: 0.35rem 0;
+  line-height: 1.4;
+}
+
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  font-weight: 700;
+}
+
+.upload input {
+  font: inherit;
+  max-width: 100%;
+}
+
+.secondary-link {
+  color: #1d4e89;
+}
+
+.photo {
+  margin: 0.5rem 0 0;
+}
+
+.photo figcaption {
+  margin-bottom: 0.4rem;
+  line-height: 1.4;
+}
+
+.photo-outline {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #dedcd6;
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: min(100%, 28rem);
+  aspect-ratio: 1;
+  margin: 0.5rem 0;
+  border: 2px solid #161616;
+  background: #fff;
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #c5c3bc;
+  background: #fff;
+  color: #161616;
+  font-size: clamp(0.95rem, 4.2vw, 1.35rem);
+  line-height: 1;
+}
+
+.cell[data-col="2"],
+.cell[data-col="5"] {
+  border-right: 2px solid #161616;
+}
+
+.cell[data-row="2"],
+.cell[data-row="5"] {
+  border-bottom: 2px solid #161616;
+}
+
+.cell.is-selected {
+  outline: 3px solid #1d4e89;
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+.legend {
+  padding-left: 1.1rem;
+}
+
+.legend li + li {
+  margin-top: 0.2rem;
+}
+
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0 calc(0.4rem + env(safe-area-inset-bottom));
+  background: #f7f6f3;
+}
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+
+.number-pad button,
+.solve {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.35rem;
+  font: inherit;
+  font-weight: 700;
+}
+
+.number-pad button {
+  background: #fff;
+  color: #161616;
+  box-shadow: inset 0 0 0 1px #b7b5ae;
+  font-size: 1.2rem;
+}
+
+.number-pad button:last-child {
+  grid-column: span 2;
+}
+
+.solve {
+  width: 100%;
+  margin-top: 0.25rem;
+  background: #1d4e89;
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+.solve:disabled {
+  background: #9aa7b5;
+}
+
+.status p {
+  font-weight: 600;
+}

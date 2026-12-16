@@ -34,3 +34,39 @@ export interface CellRecognizer {
    */
   recognize(cells: ImageData[]): Promise<CellReading[]>;
 }
+
+/* ------------------------------------------------------------------------------------------
+ * v2 pipeline: ISOLATE -> READ -> PLACE  (docs/briefs/PIPELINE_V2.md)
+ * Stage 2 (READ) is owned by the OCR track; stages 1 (ISOLATE) and 3 (PLACE) by the app track.
+ * ------------------------------------------------------------------------------------------ */
+
+/** Axis-aligned box in the coordinates of the image passed to `detect`. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One digit-like mark found anywhere in the isolated grid image. */
+export interface DigitDetection extends CellReading {
+  /** Tight box around the mark's ink. */
+  box: Box;
+  /**
+   * Relative size class, so placement can tell a solution digit from a small pencil candidate.
+   * "main" = a full-height cell digit; "small" = a candidate/corner note; "unsure".
+   */
+  size: "main" | "small" | "unsure";
+}
+
+export interface DigitDetector {
+  readonly id: string;
+  load(): Promise<void>;
+  /**
+   * @param image the isolated, perspective-corrected grid (stage 1 output): background and
+   *              non-grid clutter already removed or masked to the background colour.
+   * @param cellSizeHint approximate cell side in pixels, if stage 1 knows it (else undefined).
+   * @returns every digit-like mark found, in any order. Grid lines must NOT be reported as "1".
+   */
+  detect(image: ImageData, cellSizeHint?: number): Promise<DigitDetection[]>;
+}

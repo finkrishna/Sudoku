@@ -3,6 +3,8 @@ import defaults from "./cleanup.json" with { type: "json" };
 // Defaults and rationale in MODEL_CARD. Operates on a private grayscale copy.
 export function clean(gray: Uint8Array, w: number, h: number, options: Partial<typeof defaults> = {}) {
   const cfg = { ...defaults, ...options };
+  if (gray.slice().sort()[Math.floor(gray.length / 2)] < cfg.invertBelow)
+    gray.forEach((p, i) => { gray[i] = 255 - p });
   const paper = gray.slice().sort()[Math.floor(gray.length * cfg.paperQuantile)];
   const cutoff = paper * cfg.inkRatio;
   const rows = new Uint32Array(h), cols = new Uint32Array(w);

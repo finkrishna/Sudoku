@@ -1,4 +1,5 @@
 {
+  "invertBelow": 128,
   "paperQuantile": 0.75,
   "edgeFraction": 0.12,
   "lineCoverage": 0.45,

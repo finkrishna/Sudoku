@@ -33,6 +33,8 @@ def images():
                 draw.rectangle((0, 0, 2, 49), 0)
             draw.line((2 if case == 'touching' else 11, 10, 36, 10, 18, 39),
                       204 if case == 'pencil' else 20, 4)
+        if case == "thin-one":
+            yield "inverted-one", Image.fromarray(255 - np.asarray(image))
         yield case, image.convert('RGBA') if case == 'touching' else image
 
 

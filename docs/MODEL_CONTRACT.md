@@ -2,8 +2,8 @@
 
 Import the named `digitsV2` recognizer from `app/src/ocr/digitsV2.ts`. Its optional
 warm-up call `load()` and first recognition share a TFJS Layers model loaded from
-`/models/digits-v2/model.json` with adjacent `weights.bin`. Failed loads can retry.
-The app must serve these assets from the site root. The standalone check uses
+`models/digits-v2/model.json` relative to Vite’s `import.meta.env.BASE_URL` (fallback `/` in Node/tests) with adjacent `weights.bin`. Failed loads can retry.
+For example, a base of `/Sudoku/` serves both files under `/Sudoku/models/digits-v2/`. The standalone check uses
 @tensorflow/tfjs 4.22.0 as in S2.
 
 ## Input

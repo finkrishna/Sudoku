@@ -184,3 +184,85 @@ cleaning already cropped glyphs could erase genuine strokes and suppress
 the blank noise augmentation. No paired evidence of retraining benefit.
 Python cell() defaults to raw-cell cleanup for parity. S2 training and
 isolated evaluation explicitly retain their original pre-cropped inputs.
+
+## S5 candidate notes and style
+
+SYNTHETIC only. Real-photo accuracy and calibration are NOT MEASURED
+because this evaluation has no labeled real photos. No new dependencies.
+Same S1–S3 sources and licenses, including MNIST (CC BY-SA 3.0) and
+Google Fonts (per-family OFL or Apache 2.0).
+
+For each 100 px blank cell, sample 1–4 distinct digits and distinct sites
+on a 3×3 lattice excluding the center, spaced 31 px apart. Chosen note
+heights 16–26 px, widths capped at 25 px, gray 60–150 simulate small
+edge and corner writing. The separate notes RNG preserves board layout
+and distortions. Sample with replacement from the first 250 shuffled
+test glyphs per digit for evaluation. Full digits come from the opposite
+end. Seed 517 changes layouts and distortions but reuses reserved fonts
+and may share test glyphs with previous runs. No test data used to fit.
+
+S5 supersedes S3c minSpan 0.18 with **0.36** in cleanup.json, picked
+above 26% plus room for blur and below ordinary 55–75% handwriting.
+This applies to both contrast passes before resizing. Short answers can
+disappear and connected notes can survive. Digit weights are unchanged.
+
+Train the independent style network described in MODEL_CONTRACT with
+S2 Adam for 12 epochs, seed 505. Use 12,000 renders cycling through
+training fonts, 12,000 samples drawn from the first 12,000 nonzero MNIST
+train examples and 2,000 note cells from those same training pools.
+Vary darkness for both origins over the same range, blur and dim before
+classification. Notes teach abstention, cleanup handles blank detection.
+Generator-specific appearance may make style easier than on paper.
+
+Run from root with S3 dependencies. For the before measurement use
+the S5 note generator with the original e3916a0 recognizer and cleanup,
+before training or changing minSpan.
+
+```
+NOTES=1 node eval/synthetic.mjs 517 > eval/results_notes_before.txt
+tensorflow/.venv/bin/python -B eval/train_kind.py
+node eval/synthetic.mjs 83 > eval/results_s5_83.txt
+node eval/synthetic.mjs 20261216 > eval/results_s5_20261216.txt
+NOTES=1 node eval/synthetic.mjs 517 > eval/results_s5_517.txt
+wc -c app/public/models/digits-v2/*
+```
+
+Total 499,435 bytes uncompressed including manifest, 385,960 digit weight
+bytes and 111,372 style weight bytes. Each run returned and aligned 68/68
+grids. Counts below are correct out of 1,836 per column.
+
+| SYNTHETIC seed | Blank or notes | Printed digit | Handwritten digit |
+|---|---:|---:|---:|
+| 83 S3c → S5 | 1836 → 1836 | 1783 → 1788 | 1782 → 1785 |
+| 20261216 S3c → S5 | 1836 → 1836 | 1773 → 1778 | 1794 → 1797 |
+| 517 notes before → after | 49 → 1835 | 1775 → 1775 | 1775 → 1777 |
+
+Notes improved from 2.67% to 99.95%. One became a 2.
+On seed 517 kind accuracy including abstentions and digit mistakes was
+1813/1836 printed (98.75%, 14 unknown) and 1788/1836 handwritten
+(97.39%, zero unknown). Count a digit or blank mismatch as one error,
+ignoring style. Of 68 boards, 19 (27.94%) had zero errors, 25 (36.76%)
+had one, and 24 (35.29%) had two or more.
+
+### Review threshold
+
+**SYNTHETIC-DERIVED, provisional until real photos**. Recommend flagging
+digit confidence strictly below **0.95**. Using a chosen review budget
+of about six cells per board on development seed 83, this flags 411/5508
+and catches 74/99 errors. Moving to 0.98 costs 198 more reviews for seven
+more errors there. No change to the app's threshold.
+
+| Seed 517 cutoff | Cells flagged / 5508 | Errors caught / 121 |
+|---:|---:|---:|
+| 0.50 | 24 | 13 |
+| 0.60 | 72 | 36 |
+| 0.70 | 136 | 67 |
+| 0.80 | 212 | 79 |
+| 0.90 | 305 | 88 |
+| **0.95** | **426 (7.73%)** | **97 (80.17%)** |
+| 0.98 | 642 | 110 |
+| 0.99 | 848 | 112 |
+| 0.995 | 1092 | 115 |
+| 0.999 | 1686 | 119 |
+
+At 0.95, 329 correct cells are flagged and 24 errors remain unflagged.

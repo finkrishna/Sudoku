@@ -22,7 +22,7 @@ const { digitsV2, readPuzzlePhoto, GridNotFoundError } =
 
 globalThis.fetch = async input => {
   const path = input.url ?? input
-  assert.match(path, /^\/Sudoku\/models\/digits-v2\/(model\.json|weights\.bin)$/)
+  assert.match(path, /^\/Sudoku\/models\/digits-v2\/(model\.json|kind\.bin|weights\.bin)$/)
   return new Response(readFileSync('app/public' + path.slice('/Sudoku'.length)))
 }
 globalThis.ImageData = class {
@@ -41,13 +41,32 @@ globalThis.document = {createElement: () => ({
 })}
 
 const scores = {}
+const puzzles = [0, 0, 0]
+const styles = {}
+const curve = [.5,.6,.7,.8,.9,.95,.98,.99,.995,.999].map(threshold =>
+  ({threshold, flagged:0, caught:0}))
+let errors = 0
 function score(mode, labels, cells) {
   assert.equal(cells.length, 81)
   const groups = scores[mode] ??= {}
+  let misses = 0
   labels.forEach(([kind, truth], i) => {
     const matrix = groups[kind] ??= Array.from({length:10}, () => Array(10).fill(0))
-    matrix[truth][cells[i].digit]++
+    const cell = cells[i]
+    matrix[truth][cell.digit]++
+    const wrong = truth !== cell.digit
+    if (wrong) misses++
+    const counts = styles[kind] ??= {printed:0, handwritten:0, unknown:0}
+    counts[cell.kind]++
+    for (const row of curve) {
+      if (cell.confidence < row.threshold) {
+        row.flagged++
+        if (wrong) row.caught++
+      }
+    }
   })
+  errors += misses
+  puzzles[Math.min(misses, 2)]++
 }
 
 const seed = Number(process.argv[2] ?? 83)
@@ -99,3 +118,5 @@ for (const [mode, groups] of Object.entries(scores)) {
     for (const row of matrix) console.log(row.join(' '))
   }
 }
+
+console.log({styles, puzzles, errors, cells: returned * 81, curve})

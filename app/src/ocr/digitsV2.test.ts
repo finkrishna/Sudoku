@@ -36,3 +36,8 @@ it("removes the left grid line but keeps the touching top stroke", () => {
 it("does not magnify disconnected specks", () => {
   expect(Math.max(...tensor("specks"))).toBe(0);
 });
+
+it("rejects small candidate sevens while retaining a full-size seven", () => {
+  expect(Math.max(...tensor("notes"))).toBe(0);
+  expect(Math.max(...tensor("touching"))).toBeGreaterThan(0.8);
+});

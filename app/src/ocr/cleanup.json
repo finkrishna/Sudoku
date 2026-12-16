@@ -5,6 +5,6 @@
   "haloFraction": 0.02,
   "inkRatio": 0.7,
   "faintRatio": 0.89,
-  "minSpan": 0.18,
+  "minSpan": 0.36,
   "minAspect": 0.35
 }

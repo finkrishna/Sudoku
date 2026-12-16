@@ -290,6 +290,10 @@ export default function ReviewPage({
         <p className="hint">The grid appears here after a photo is read.</p>
       )}
       <footer className="credits">
+        <a href="https://github.com/finkrishna/Sudoku/issues/new?template=bug_report.yml">
+          Report a problem
+        </a>
+        {" · "}
         <a href="https://github.com/finkrishna/Sudoku/blob/master/ACKNOWLEDGEMENTS.md">Credits</a>
       </footer>
     </main>

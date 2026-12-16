@@ -1,0 +1,37 @@
+name: Puzzle read wrong / bug report
+description: The app misread a puzzle, couldn't find the grid, or something else broke.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the Sudoku photo solver! The most useful report is **the image you uploaded** plus what went wrong.
+        Only attach images you're happy to make public. This repository and its issues are public.
+  - type: dropdown
+    id: what
+    attributes:
+      label: What went wrong?
+      options:
+        - It said no grid was found
+        - Some digits were read wrong
+        - Digits were placed in the wrong cells
+        - Solve failed or gave a wrong answer
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: image
+    attributes:
+      label: The image you used
+      description: Drag and drop the photo or screenshot here (if you're OK sharing it publicly).
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Which cells were wrong? A screenshot of the review grid helps. Was it printed or handwritten, and a photo of paper or a screenshot?
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 15 / Safari, Pixel 8 / Chrome, Mac / Chrome

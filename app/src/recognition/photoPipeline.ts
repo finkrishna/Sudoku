@@ -4,6 +4,7 @@ import extractSquareFromRegion from "../augmentedReality/imageProcessing/applyHo
 import Image from "../augmentedReality/imageProcessing/Image";
 import type { CellReading, CellRecognizer } from "../ocr/types";
 import { loadRecognizer } from "./config";
+import { cropsFromAlignedGrid } from "./cellAlign";
 import { findGridCorners } from "./gridDetect";
 
 /** Same working size as Processor. Divisible by 9 so every cell crop is an integer square. */
@@ -63,15 +64,7 @@ export function detectGridCorners(
 }
 
 function cropsFromSquare(square: Image): ImageData[] {
-  const cell = PROCESSING_SIZE / 9;
-  const crops: ImageData[] = [];
-  for (let row = 0; row < 9; row++) {
-    for (let col = 0; col < 9; col++) {
-      const sub = square.subImage(col * cell, row * cell, (col + 1) * cell, (row + 1) * cell);
-      crops.push(sub.toImageData());
-    }
-  }
-  return crops;
+  return cropsFromAlignedGrid(square);
 }
 
 /**

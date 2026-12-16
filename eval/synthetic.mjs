@@ -1,6 +1,7 @@
 // SYNTHETIC only. Pillow handles JPEG decoding. Shim just the browser pixel transport.
+import { study } from './suggestions.mjs'
 import { build } from '../app/node_modules/esbuild/lib/main.js'
-import { readFileSync } from 'node:fs'
+import { appendFileSync, writeFileSync, readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
@@ -10,14 +11,15 @@ import { pathToFileURL } from 'node:url'
 const tf = createRequire(import.meta.url).resolve('../app/node_modules/@tensorflow/tfjs')
 const bundle = await build({
   stdin: { contents: `export * from './recognition/photoPipeline'
-                      export * from './ocr/digitsV2'`, resolveDir: 'app/src' },
+                      export * from './ocr/digitsV2'
+                      export { solve } from './sudoku/solve'`, resolveDir: 'app/src' },
   external: ['./upstreamRecognizer'], platform: 'node', format: 'esm', bundle: true, write: false,
   define: { 'import.meta.env.BASE_URL': '"/Sudoku/"' },
   plugins: [{ name: 'tfjs', setup(b) {
     b.onResolve({filter: /^@tensorflow\/tfjs$/}, () => ({path: pathToFileURL(tf).href, external:true}))
   }}]
 })
-const { digitsV2, readPuzzlePhoto, GridNotFoundError } =
+const { solve, preprocess, digitsV2, readPuzzlePhoto, GridNotFoundError } =
   await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
 
 globalThis.fetch = async input => {
@@ -40,6 +42,27 @@ globalThis.document = {createElement: () => ({
   })
 })}
 
+const training = process.env.TRAIN_CROPS === '1'
+const dataset = 'tensorflow/downloads/pipeline.bin'
+if (training) writeFileSync(dataset, '')
+const collector = {
+  async load() {},
+  async recognize(crops) { return crops.map(preprocess) }
+}
+const studies = [study(solve), study(solve)]
+let model
+async function research(crops, cells, labels) {
+  // Recompute all scores without changing the production recognizer contract.
+  const tfjs = createRequire(import.meta.url)(tf)
+  model ??= await tfjs.loadLayersModel('/Sudoku/models/digits-v2/model.json')
+  const ranks = tfjs.tidy(() => {
+    const data = Float32Array.from(crops.flatMap(c => Array.from(preprocess(c))))
+    return model.predict(tfjs.tensor4d(data, [81,20,20,1])).arraySync()
+      .map(row => Object.keys(row).map(Number).sort((a,b) => row[b]-row[a]))
+  })
+  assert.deepEqual(ranks.map(row => row[0]), cells.map(c => c.digit))
+  studies.forEach((s,i) => s.measure(ranks, labels, i+1))
+}
 const scores = {}
 const puzzles = [0, 0, 0]
 const styles = {}
@@ -76,7 +99,7 @@ async function evaluate([labels, expected], pixels) {
   total++
   let result
   try {
-    result = await readPuzzlePhoto(pixels, {recognizer: digitsV2})
+    result = await readPuzzlePhoto(pixels, {recognizer: training ? collector : digitsV2})
   } catch (err) {
     if (err instanceof GridNotFoundError) return
     throw err
@@ -87,6 +110,16 @@ async function evaluate([labels, expected], pixels) {
     const {x,y} = corners[key]
     return Math.hypot(x-expected[i][0], y-expected[i][1]) <= tolerance
   })) aligned++
+  if (training) {
+    const data = Buffer.alloc(401 * 81)
+    cells.forEach((tensor, i) => {
+      data[i*401] = labels[i][1]
+      data.set(tensor.map(x => Math.round(255*(1-x))), i*401+1)
+    })
+    appendFileSync(dataset, data)
+    return
+  }
+  if (process.env.STUDY) await research(result.crops, cells, labels)
   score('pipeline', labels, cells)
 }
 
@@ -109,14 +142,21 @@ assert.equal((await exit)[0], 0)
 assert.equal(pending.length, 0)
 assert.ok(total && returned)
 console.log('SYNTHETIC', {total, returned, aligned, tolerance, seed})
-console.log('Rows true, columns predicted 0–9. All returned grids.')
-for (const [mode, groups] of Object.entries(scores)) {
-  for (const [kind, matrix] of Object.entries(groups)) {
-    const n = matrix.flat().reduce((a,b) => a+b)
-    const hits = matrix.reduce((a,row,i) => a+row[i],0)
-    console.log(mode, kind, hits+'/'+n, (100*hits/n).toFixed(2)+'%')
-    for (const row of matrix) console.log(row.join(' '))
+if (training) {
+  assert.equal(returned, 828)
+  console.log('Saved crops:', returned * 81)
+} else {
+  console.log('Rows true, columns predicted 0–9. All returned grids.')
+  for (const [mode, groups] of Object.entries(scores)) {
+    for (const [kind, matrix] of Object.entries(groups)) {
+      const n = matrix.flat().reduce((a,b) => a+b)
+      const hits = matrix.reduce((a,row,i) => a+row[i],0)
+      console.log(mode, kind, hits+'/'+n, (100*hits/n).toFixed(2)+'%')
+      for (const row of matrix) console.log(row.join(' '))
+    }
   }
-}
 
-console.log({styles, puzzles, errors, cells: returned * 81, curve})
+  console.log({styles, puzzles, errors, cells: returned * 81, curve})
+
+  if (process.env.STUDY) console.log('Research', JSON.stringify(studies.map(s => s.counts)))
+}

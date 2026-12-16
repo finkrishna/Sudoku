@@ -1,4 +1,4 @@
-"""Stream SYNTHETIC decoded JPEG boards to synthetic.mjs. No training."""
+"""Stream SYNTHETIC decoded JPEG boards to synthetic.mjs. Separate training mode for S6."""
 import os
 import io
 from notes import notes
@@ -10,16 +10,19 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from baseline import TF, handwritten
-from train_v2 import fonts
+from train_v2 import fonts, train_digits
 
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 83
-rng = np.random.default_rng(83)
+training = os.getenv('TRAIN_CROPS') == '1'
+if training and seed != 630019:
+    raise ValueError('Use the dedicated S6 training seed')
+rng = np.random.default_rng(seed if training else 83)
 samples = {i: [] for i in range(1, 10)}
-for digit, sample in handwritten():
+for digit, sample in (train_digits() if training else handwritten()):
     samples[digit].append(sample)
 for pool in samples.values():
     rng.shuffle(pool)
-if seed != 83:
+if not training and seed != 83:
     # S3b popped at most 222 per digit (largest handwritten row total).
     rng = np.random.default_rng(seed)
     for pool in samples.values():
@@ -41,6 +44,7 @@ def board(font):
         draw.line((p, 150, p, 1050), 25, width)
     digits = rng.permutation(9) + 1
     labels = []
+    mistake = os.getenv("MISTAKE") == "1"
     for i, kind in enumerate(rng.permutation(['blank', 'printed', 'handwritten'] * 27)):
         row, col = divmod(i, 9)
         d = int(digits[(3 * row + row // 3 + col) % 9])
@@ -48,6 +52,9 @@ def board(font):
         if kind == 'printed':
             draw.text((x, y), str(d), 20, font, anchor='mm')
         elif kind == 'handwritten':
+            if mistake:
+                d = d % 9 + 1
+                mistake = False
             ink = samples[d].pop()
             h = int(rng.integers(55, 76))
             w = min(76, round(h * ink.width / ink.height))
@@ -83,7 +90,7 @@ def photograph(page):
 
 
 with ZipFile(TF/'fonts/google.zip') as archive:
-    for path in fonts(True):
+    for path in (fonts(False) * 3 if training else fonts(True)):
         font = ImageFont.truetype(io.BytesIO(archive.read(path)), 80)
         page, labels = board(font)
         photo, corners = photograph(page)

@@ -266,3 +266,101 @@ more errors there. No change to the app's threshold.
 | 0.999 | 1686 | 119 |
 
 At 0.95, 329 correct cells are flagged and 24 errors remain unflagged.
+
+## S6 · Pipeline fine-tuning and review suggestions
+
+SYNTHETIC only. Fixed the recipe before inspecting seed 918273. New layouts,
+distortions and sampling, same reserved font families and MNIST test pool.
+Glyphs can overlap across evaluation runs. The boards use a permuted cyclic
+solution with 54 filled cells. Real photo accuracy and real player mistake
+frequency are NOT MEASURED because no labeled collection is available.
+
+From root with S5 dependencies, preserve the exact S5 weights before comparing.
+The before and after files in eval/results_s6_* include confusion matrices
+by source, kind counts, confidence curves and board counts.
+
+```sh
+git show 805ef46:app/public/models/digits-v2/weights.bin > tensorflow/downloads/s5.bin
+cp tensorflow/downloads/s5.bin app/public/models/digits-v2/weights.bin
+TRAIN_CROPS=1 NOTES=1 node eval/synthetic.mjs 630019
+tensorflow/.venv/bin/python -B eval/finetune.py
+for seed in 83 517 20261216 918273; do
+  NOTES=$((seed==517 || seed==918273)) node eval/synthetic.mjs "$seed"
+done
+cp tensorflow/downloads/s6.bin app/public/models/digits-v2/weights.bin
+for seed in 83 517 20261216 918273; do
+  STUDY=1 NOTES=$((seed==517 || seed==918273)) node eval/synthetic.mjs "$seed"
+done
+STUDY=1 NOTES=1 MISTAKE=1 node eval/synthetic.mjs 918273
+wc -c app/public/models/digits-v2/*
+```
+
+Used the S1 sources and licences above. Three passes over 276 non-reserved
+Google font files with MNIST train answers and train notes. All 828 boards
+aligned. Captured 67,068 real readPuzzlePhoto → preprocess tensors as grayscale
+bytes in ignored pipeline.bin. Replayed 54,077 clean nonzero MNIST train crops
+to retain glyph variety. Chose 12 epochs of S2 Adam scaled to 0.35 for smaller
+updates from S5, seed 630020. No evaluation examples for fitting or model
+selection. Only digit weights changed, still 385,960 bytes and 499,435 bytes
+including manifest and kind model. Cleanup and kind rules remain as in S5.
+
+All runs returned and aligned 68/68. Board errors count digit and blank
+mismatches. Each source has 1,836 cells. Kind accuracy includes abstentions.
+Seeds 517 and 918273 use notes in blank positions.
+
+| Seed | Run | Blank | Print | Hand | Print kind | Hand kind | 0 errors | 1 error | 2+ errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 918273 | before | 99.89% | 96.35% | 97.39% | 98.26% | 97.55% | 22 (32.4%) | 18 (26.5%) | 28 (41.2%) |
+| 918273 | after | 99.95% | 100.00% | 98.15% | 99.24% | 97.55% | 40 (58.8%) | 22 (32.4%) | 6 (8.8%) |
+| 83 | before | 100.00% | 97.39% | 97.22% | 98.80% | 96.95% | 22 (32.4%) | 20 (29.4%) | 26 (38.2%) |
+| 83 | after | 100.00% | 99.78% | 98.20% | 99.56% | 96.95% | 42 (61.8%) | 18 (26.5%) | 8 (11.8%) |
+| 517 | before | 99.95% | 96.68% | 96.79% | 98.75% | 97.39% | 19 (27.9%) | 25 (36.8%) | 24 (35.3%) |
+| 517 | after | 99.95% | 99.89% | 98.20% | 99.51% | 97.39% | 40 (58.8%) | 20 (29.4%) | 8 (11.8%) |
+| 20261216 | before | 100.00% | 96.84% | 97.88% | 98.31% | 97.33% | 28 (41.2%) | 18 (26.5%) | 22 (32.4%) |
+| 20261216 | after | 100.00% | 99.89% | 98.37% | 98.69% | 97.39% | 42 (61.8%) | 20 (29.4%) | 6 (8.8%) |
+
+| Seed | Accuracy (%) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 918273 | before | 99.89 | 90.53 | 99.27 | 98.20 | 98.18 | 95.78 | 95.86 | 99.28 | 97.78 | 97.13 |
+| 918273 | after | 99.95 | 99.51 | 99.27 | 98.45 | 99.74 | 98.59 | 99.51 | 99.28 | 98.77 | 98.56 |
+| 83 | before | 100.00 | 92.05 | 98.36 | 99.03 | 98.29 | 96.87 | 97.82 | 98.97 | 96.84 | 97.58 |
+| 83 | after | 100.00 | 98.80 | 99.06 | 99.76 | 99.27 | 98.31 | 99.51 | 99.74 | 98.16 | 98.31 |
+| 517 | before | 99.95 | 90.50 | 98.76 | 97.65 | 97.78 | 95.27 | 97.01 | 98.77 | 97.07 | 98.08 |
+| 517 | after | 99.95 | 100.00 | 99.26 | 99.22 | 99.51 | 98.11 | 99.75 | 99.51 | 97.80 | 98.32 |
+| 20261216 | before | 100.00 | 90.31 | 99.75 | 98.78 | 99.25 | 97.56 | 96.41 | 99.26 | 97.11 | 97.64 |
+| 20261216 | after | 100.00 | 99.74 | 99.75 | 99.51 | 99.75 | 97.80 | 99.28 | 99.51 | 98.55 | 98.35 |
+
+The largest gain was class 1. On 918273 the old provisional confidence
+cutoff (<0.95) flags 125 cells and catches 26/35 errors after fine-tuning.
+Nine errors remain outside review. Confidence remains uncalibrated.
+
+### Suggestion study
+
+Use the app solver. Abstain if the current grid has any completion.
+Try one replacement at a time across all cells with the next two softmax
+classes (ranks 2 and 3, including blank). Suggest only if exactly one
+cell/value pair removes all conflicts and admits at least one completion.
+Multiple solutions qualify for consistency only. Score against the visible
+entry. Labels are hidden during selection. Research logs also report rank
+2 alone first, then both alternatives.
+
+| Seed | Correct suggestions / boards with OCR errors | Wrong / suggestions | Boards fully repaired if accepted |
+| --- | --- | --- | --- |
+| 918273 | 20/28 (71.4%) | 0/20 | 19/28 |
+| 83 | 13/26 (50.0%) | 0/13 | 13/26 |
+| 517 | 17/28 (60.7%) | 0/17 | 17/28 |
+| 20261216 | 19/26 (73.1%) | 0/19 | 18/26 |
+
+Precision was 69/69 on consistent synthetic puzzles. Rank 2 alone found
+15/28 on 918273. On the separate 918273 stress run, advance the first
+handwritten answer on each board by one modulo nine before rendering.
+Keep that mark as OCR truth. Of 28 boards with OCR errors, none received a
+suggestion. On the other 40 boards OCR was perfect, yet 11 received a
+wrong suggestion (precision 0/11, wrong rate 100%). Rank 2 alone was
+also wrong 5/5. This artificial stress distribution cannot predict field
+precision. One solvable edit can contradict the photo.
+
+**Recommendation** — defer specific replacement suggestions until validated
+on labeled photos including genuine mistakes. Prototype a review prompt
+showing the crop and conflict, let the player keep the entry, and require
+explicit confirmation for every change. No UI or runtime suggestion changes.

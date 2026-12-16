@@ -1,0 +1,58 @@
+SYNTHETIC { total: 68, returned: 68, aligned: 68, tolerance: 25, seed: 83 }
+Rows true, columns predicted 0–9. All returned grids.
+pipeline blank 1836/1836 100.00%
+1836 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+pipeline handwritten 1803/1836 98.20%
+0 0 0 0 0 0 0 0 0 0
+0 217 0 1 0 0 0 3 1 0
+0 0 189 0 0 0 0 4 0 0
+0 0 0 195 0 1 0 0 0 0
+0 0 0 0 204 0 2 0 0 1
+0 0 0 4 0 205 1 0 1 1
+0 2 0 0 0 0 212 0 0 0
+0 0 0 0 1 0 0 185 0 0
+0 0 1 1 1 0 0 0 194 1
+0 0 0 0 3 0 1 2 0 202
+pipeline printed 1832/1836 99.78%
+0 0 0 0 0 0 0 0 0 0
+0 193 0 0 0 0 0 0 0 0
+0 0 233 0 0 0 0 0 0 0
+0 0 0 217 0 0 0 0 0 0
+0 0 0 0 203 0 0 0 0 0
+0 0 0 0 0 203 0 0 0 0
+0 0 0 0 0 0 198 0 0 0
+0 0 0 0 0 0 0 201 0 0
+0 0 2 1 0 0 0 0 179 0
+0 0 0 0 1 0 0 0 0 205
+{
+  styles: {
+    blank: { printed: 0, handwritten: 0, unknown: 1836 },
+    handwritten: { printed: 56, handwritten: 1780, unknown: 0 },
+    printed: { printed: 1828, handwritten: 8, unknown: 0 }
+  },
+  puzzles: [ 42, 18, 8 ],
+  errors: 37,
+  cells: 5508,
+  curve: [
+    { threshold: 0.5, flagged: 6, caught: 2 },
+    { threshold: 0.6, flagged: 22, caught: 7 },
+    { threshold: 0.7, flagged: 39, caught: 13 },
+    { threshold: 0.8, flagged: 59, caught: 21 },
+    { threshold: 0.9, flagged: 89, caught: 26 },
+    { threshold: 0.95, flagged: 125, caught: 29 },
+    { threshold: 0.98, flagged: 196, caught: 30 },
+    { threshold: 0.99, flagged: 278, caught: 33 },
+    { threshold: 0.995, flagged: 374, caught: 35 },
+    { threshold: 0.999, flagged: 2533, caught: 36 }
+  ]
+}
+Research [{"boards":68,"withErrors":26,"singleError":18,"suggested":9,"correct":9,"wrong":0,"fixedBoard":9,"wrongOnPerfect":0},{"boards":68,"withErrors":26,"singleError":18,"suggested":13,"correct":13,"wrong":0,"fixedBoard":13,"wrongOnPerfect":0}]

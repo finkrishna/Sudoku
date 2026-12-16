@@ -92,13 +92,18 @@ def fit(rng, epochs=12):
     fit_network(training(rng), rng, epochs, (192, 96, 10), TF/'downloads/v2.bin')
 
 
-def fit_network(examples, rng, epochs, shape, destination):
+def fit_network(examples, rng, epochs, shape, destination, *, initial=None, rate_scale=1.):
     labels, pixels = zip(*examples)
     x = 1 - np.stack(pixels).reshape(-1, 400).astype('f')/255
     y = np.eye(shape[-1], dtype='f')[list(labels)]
     params = []
     for n, m in zip((400, *shape), shape):
         params.extend([rng.normal(0, (2/n)**.5, (n, m)).astype('f'), np.zeros(m, 'f')])
+    if initial is not None:
+        with initial.open('rb') as source:
+            for p in params:
+                p[:] = np.fromfile(source, '<f4', p.size).reshape(p.shape)
+            assert not source.read(1)
     first = [np.zeros_like(p) for p in params]
     second = [np.zeros_like(p) for p in params]
     step = 0
@@ -113,7 +118,7 @@ def fit_network(examples, rng, epochs, shape, destination):
             probs = np.exp(logits-logits.max(1, keepdims=True))
             delta = (probs/probs.sum(1, keepdims=True)-y[ids])/len(ids)
             step += 1
-            rate = (.001 if epoch < 9 else .0003)*(1-.999**step)**.5/(1-.9**step)
+            rate = rate_scale * (.001 if epoch < 9 else .0003)*(1-.999**step)**.5/(1-.9**step)
             for i in (4, 2, 0):
                 inputs = layers[i//2]
                 grads = (inputs.T @ delta, delta.sum(0))

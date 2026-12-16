@@ -13,10 +13,12 @@ registerHooks({
     return next(id === '@tensorflow/tfjs' ? url : id, context)
   }
 })
-const { preprocess, digitsV2 } = await import('../app/src/ocr/digitsV2.ts')
-const crops = fixtures.map(({ width, height, pixels, expected }) => {
+const { preprocess, digitsV2, kindScores } = await import('../app/src/ocr/digitsV2.ts')
+const weights = new Float32Array(Uint8Array.from(readFileSync('app/public/models/digits-v2/kind.bin')).buffer)
+const crops = fixtures.map(({ width, height, pixels, expected, style }) => {
   const crop = { width, height, data: new Uint8ClampedArray(pixels) }
   assert.deepEqual(preprocess(crop), new Float32Array(expected))
+  kindScores(preprocess(crop), weights).forEach((p, i) => assert.ok(Math.abs(p-style[i]) < 1e-5))
   return crop
 })
 console.log('Exact float32 matches:', crops.length)
@@ -30,19 +32,20 @@ await Promise.all([digitsV2.load(), digitsV2.load()])
 const batch = Array.from({ length: 81 }, (_, i) => crops[i % crops.length])
 const singles = []
 for (const crop of crops) singles.push(...await digitsV2.recognize([crop]))
-for (const [name, digit] of Object.entries({ pencil: 7, touching: 7, 'thin-one': 1, specks: 0 })) {
+for (const [name, digit] of Object.entries({ pencil: 7, touching: 7, 'thin-one': 1, specks: 0, notes: 0 })) {
   const i = fixtures.findIndex(f => f.name === name)
   assert.ok(i >= 0, name)
   assert.equal(singles[i].digit, digit, name)
 }
-console.log('Four synthetic risk cases passed')
+console.log('Five synthetic risk cases passed')
 const results = await digitsV2.recognize(batch)
 assert.equal(results.length, 81)
 results.forEach(({ digit, confidence, kind }, i) => {
   assert.equal(digit, singles[i % crops.length].digit)
   assert.ok(Math.abs(confidence - singles[i % crops.length].confidence) < 1e-6)
   assert.ok(confidence >= 0 && confidence <= 1)
-  assert.equal(kind, 'unknown')
+  const [printed, handwritten] = fixtures[i % crops.length].style
+  assert.equal(kind, !digit ? 'unknown' : printed > .5 ? 'printed' : handwritten > .5 ? 'handwritten' : 'unknown')
 })
-assert.deepEqual(requests, ['/models/digits-v2/model.json', '/models/digits-v2/weights.bin'])
+assert.deepEqual(requests, ['/models/digits-v2/kind.bin', '/models/digits-v2/model.json', '/models/digits-v2/weights.bin'])
 console.log('Concurrent load and 81-cell batch passed')

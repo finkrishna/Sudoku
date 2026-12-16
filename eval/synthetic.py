@@ -1,5 +1,7 @@
 """Stream SYNTHETIC decoded JPEG boards to synthetic.mjs. No training."""
+import os
 import io
+from notes import notes
 import json
 import sys
 from zipfile import ZipFile
@@ -23,6 +25,10 @@ if seed != 83:
     for pool in samples.values():
         del pool[-222:]
         rng.shuffle(pool)
+
+
+note_rng = np.random.default_rng([seed, 5])
+note_pool = {d: pool[:250] for d, pool in samples.items()}
 
 
 def board(font):
@@ -49,6 +55,9 @@ def board(font):
             page.paste(65, (*pos, pos[0]+w, pos[1]+h), Image.eval(ink.resize((w, h)), lambda v: 255-v))
         else:
             d = 0
+            if os.getenv('NOTES') == '1':
+                notes(page, x, y, note_pool, note_rng)
+                kind = 'notes'
         labels.append((kind, d))
     return page, labels
 

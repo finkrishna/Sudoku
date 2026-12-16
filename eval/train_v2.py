@@ -63,7 +63,7 @@ def augment(image, rng):
     return (pixels*light + rng.normal(0, 6, pixels.shape)).clip(0, 255).astype('uint8')
 
 
-def training(rng):
+def train_digits():
     x = idx('train-images-idx3-ubyte.gz',
             '440fcabf73cc546fa21475e81ea370265605f56be210a4024d2ca8f203523609',
             16).reshape(-1, 28, 28)
@@ -73,8 +73,13 @@ def training(rng):
         if digit:
             im = Image.fromarray(pixels)
             crop = Image.fromarray(255-np.asarray(im.crop(im.getbbox())))
-            yield digit, cell(crop, raw_cell=False)
-            yield digit, augment(crop, rng)
+            yield digit, crop
+
+
+def training(rng):
+    for digit, crop in train_digits():
+        yield digit, cell(crop, raw_cell=False)
+        yield digit, augment(crop, rng)
     for digit, im in printed_split(False, rng):
         yield digit, cell(im, raw_cell=False)
         for _ in range(4):
@@ -84,11 +89,15 @@ def training(rng):
 
 
 def fit(rng, epochs=12):
-    labels, pixels = zip(*training(rng))
+    fit_network(training(rng), rng, epochs, (192, 96, 10), TF/'downloads/v2.bin')
+
+
+def fit_network(examples, rng, epochs, shape, destination):
+    labels, pixels = zip(*examples)
     x = 1 - np.stack(pixels).reshape(-1, 400).astype('f')/255
-    y = np.eye(10, dtype='f')[list(labels)]
+    y = np.eye(shape[-1], dtype='f')[list(labels)]
     params = []
-    for n, m in [(400, 192), (192, 96), (96, 10)]:
+    for n, m in zip((400, *shape), shape):
         params.extend([rng.normal(0, (2/n)**.5, (n, m)).astype('f'), np.zeros(m, 'f')])
     first = [np.zeros_like(p) for p in params]
     second = [np.zeros_like(p) for p in params]
@@ -115,7 +124,7 @@ def fit(rng, epochs=12):
                     second[j] = .999*second[j]+.001*grad**2
                     params[j] -= rate*first[j]/(np.sqrt(second[j])+1e-8)
         print(epoch+1, len(x), flush=True)
-    with (TF/'downloads/v2.bin').open('wb') as output:
+    with destination.open('wb') as output:
         for p in params:
             p.astype('<f4').tofile(output)
 

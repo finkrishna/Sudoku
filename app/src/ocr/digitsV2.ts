@@ -3,6 +3,7 @@ import * as tf from "@tensorflow/tfjs";
 import type { CellRecognizer } from "./types";
 
 const size = 20;
+const kindThreshold = 0.5; // Strict majority, see MODEL_CONTRACT.
 const unit = 2 ** 22; // Pillow's fixed-point precision for uint8 resampling
 
 // Pillow BILINEAR widens its triangular filter when reducing an axis.
@@ -55,15 +56,42 @@ export function preprocess({ width, height, data }: Pick<ImageData, "width" | "h
   return Float32Array.from(pixels, p => 1 - Math.fround(p / 255));
 }
 
-let loading: Promise<tf.LayersModel> | undefined;
+const base = `${import.meta.env?.BASE_URL ?? "/"}models/digits-v2/`;
+let loading: Promise<{ model: tf.LayersModel; weights: Float32Array }> | undefined;
+
+async function loadModels() {
+  await tf.ready();
+  const response = await fetch(base + "kind.bin");
+  if (!response.ok) throw new Error("Cannot load kind weights");
+  const weights = new Float32Array(await response.arrayBuffer());
+  if (weights.length !== 401 * 64 + 65 * 32 + 33 * 3) throw new Error("Invalid kind weights");
+  const model = await tf.loadLayersModel(base + "model.json");
+  return { model, weights };
+}
 
 function getModel() {
-  return loading ??= tf.ready()
-    .then(() => tf.loadLayersModel(`${import.meta.env?.BASE_URL ?? "/"}models/digits-v2/model.json`))
-    .catch(error => {
-      loading = undefined;
-      throw error;
-    });
+  return loading ??= loadModels().catch(error => {
+    loading = undefined;
+    throw error;
+  });
+}
+
+// Row-major dense kernels followed by biases, matching train_kind.py.
+export function kindScores(input: Float32Array, weights: Float32Array) {
+  let offset = 0;
+  for (const width of [64, 32, 3]) {
+    const bias = offset + input.length * width;
+    const output = weights.slice(bias, bias + width);
+    for (const x of input) {
+      for (let j = 0; j < width; j++) output[j] += x * weights[offset++];
+    }
+    offset += width;
+    input = width === 3 ? output : output.map(x => Math.max(0, x));
+  }
+  const max = Math.max(...input);
+  const exp = input.map(x => Math.exp(x - max));
+  const sum = exp.reduce((a, b) => a + b);
+  return exp.map(x => x / sum);
 }
 
 export const digitsV2: CellRecognizer = {
@@ -73,7 +101,7 @@ export const digitsV2: CellRecognizer = {
   },
   async recognize(cells) {
     if (!cells.length) return [];
-    const model = await getModel();
+    const { model, weights } = await getModel();
     const batch = new Float32Array(cells.length * size * size);
     cells.forEach((crop, i) => batch.set(preprocess(crop), i * size * size));
     const output = tf.tidy(() => {
@@ -88,7 +116,11 @@ export const digitsV2: CellRecognizer = {
         for (let d = 1; d < 10; d++) {
           if (scores[start + d] > scores[start + digit]) digit = d;
         }
-        return { digit, confidence: scores[start + digit], kind: "unknown" as const };
+        const confidence = scores[start + digit];
+        if (!digit) return { digit, confidence, kind: "unknown" as const };
+        const [printed, handwritten] = kindScores(batch.subarray(i * 400, (i + 1) * 400), weights);
+        const kind: "printed" | "handwritten" | "unknown" = printed > kindThreshold ? "printed" : handwritten > kindThreshold ? "handwritten" : "unknown";
+        return { digit, confidence, kind };
       });
     } finally {
       output.dispose();

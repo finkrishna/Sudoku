@@ -20,11 +20,20 @@ import Image from "../augmentedReality/imageProcessing/Image";
 export const CELL_CROP_SIZE = 100;
 
 /**
- * How far a line may sit from its 1/9 position, as a fraction of a cell.
+ * How far an inner line may sit from its 1/9 position, as a fraction of a cell.
  * The window stops short of the cell centre, where a digit stroke lives.
- * Picked on val.
+ * Picked on val. Lines 0 and 9 use CELL_LINE_OUTER_SEARCH_FRACTION.
  */
 export const CELL_LINE_SEARCH_FRACTION = 0.42;
+
+/**
+ * How far line 0 and line 9 may sit from their 1/9 position, inward and
+ * outward, as a fraction of a cell. Wider than the inner window so an inset
+ * outer rule is still found. 0.75 stops a quarter of a cell short of the next
+ * ideal line. Picked from the G10 val diagnosis: past about 4% margin the
+ * outer rule leaves the 0.42 window.
+ */
+export const CELL_LINE_OUTER_SEARCH_FRACTION = 0.75;
 
 /**
  * A strip votes for a line only when its ridge is at least this many grey
@@ -96,10 +105,20 @@ export const CELL_LINE_SPACING_MAX = 1.2;
 
 /**
  * How far either end of a line may sit from its own midpoint, as a fraction of
- * a cell. A larger tilt or hook is not the gentle curve this cutter allows,
- * so that axis keeps the 1/9 split. Picked on val.
+ * a cell. Matches CELL_LINE_MAX_BEND_CELLS. A larger tilt or hook keeps the
+ * 1/9 split. Raised from 0.35: on the G10 val jitter, 41 of 48 bow rejects
+ * were at or under 0.55, and the extra tilt came from ±2% corner jitter.
  */
-export const CELL_LINE_MAX_END_BOW_CELLS = 0.35;
+export const CELL_LINE_MAX_END_BOW_CELLS = 0.55;
+
+/**
+ * An end this many pixels outside the square is pulled back onto the boundary
+ * when the axis spacing is inside CELL_LINE_SPACING_MIN..CELL_LINE_SPACING_MAX.
+ * Farther out, the axis is rejected. 18px is 2% of the 900px square, the same
+ * corner jitter as that recipe. On val, the 13 repaired axes that cleared a
+ * 0.55-cell bow and failed the old ±4px clamp overhung by 5–17px.
+ */
+export const CELL_LINE_END_CLIP_PX = 18;
 
 const STRIPS = 15;
 
@@ -237,9 +256,13 @@ function uniformLines(size: number): Quad[] {
 function chooseAxis(fit: AxisFit | null, size: number): Quad[] {
   if (!fit || fit.fittedScore < fit.uniformScore + CELL_LINE_MIN_SCORE_GAIN) return uniformLines(size);
   const repaired = repairAxis(fit.lines, size);
-  if (!repaired || !gentleAxis(repaired, size)) return uniformLines(size);
-  if (lineDeviation(repaired, size) <= CELL_LINE_UNIFORM_SNAP_PX) return uniformLines(size);
-  return repaired;
+  // repairAxis already rejected a spacing outside 0.8–1.2. Only those axes
+  // have an end clipped back onto the square.
+  if (!repaired) return uniformLines(size);
+  const clipped = clipAxisEnds(repaired, size);
+  if (!gentleAxis(clipped, size)) return uniformLines(size);
+  if (lineDeviation(clipped, size) <= CELL_LINE_UNIFORM_SNAP_PX) return uniformLines(size);
+  return clipped;
 }
 
 function gentleAxis(lines: Quad[], size: number): boolean {
@@ -251,10 +274,35 @@ function gentleAxis(lines: Quad[], size: number): boolean {
     const y1 = evalQuad(line, mid);
     const y2 = evalQuad(line, size - 1);
     if (y1 < 0 || y1 > size) return false;
-    if (y0 < -4 || y2 < -4 || y0 > size + 4 || y2 > size + 4) return false;
+    if (y0 < 0 || y2 < 0 || y0 > size || y2 > size) return false;
     if (Math.abs(y0 - y1) > bow || Math.abs(y2 - y1) > bow) return false;
   }
   return true;
+}
+
+/** Move an end that sits just outside the square onto the boundary. The midpoint stays put. */
+function clipAxisEnds(lines: Quad[], size: number): Quad[] {
+  const mid = (size - 1) / 2;
+  const far = size - 1;
+  return lines.map((line) => clipEnd(clipEnd(line, 0, far, mid, size), far, 0, mid, size));
+}
+
+function clipEnd(line: Quad, xEnd: number, xOther: number, mid: number, size: number): Quad {
+  const y = evalQuad(line, xEnd);
+  let target = y;
+  if (y < 0 && y >= -CELL_LINE_END_CLIP_PX) target = 0;
+  else if (y > size && y <= size + CELL_LINE_END_CLIP_PX) target = size;
+  if (target === y) return line;
+  return quadThrough(xEnd, target, mid, evalQuad(line, mid), xOther, evalQuad(line, xOther));
+}
+
+function quadThrough(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): Quad {
+  const d01 = (y1 - y0) / (x1 - x0);
+  const d12 = (y2 - y1) / (x2 - x1);
+  const c = (d12 - d01) / (x2 - x0);
+  const b = d01 - c * (x0 + x1);
+  const a = y0 - b * x0 - c * x0 * x0;
+  return { a, b, c };
 }
 
 /**
@@ -347,12 +395,14 @@ function fitAxis(square: Image, axis: "horizontal" | "vertical", polarity: "dark
   const size = square.width;
   const cell = size / 9;
   const profiles = stripProfiles(square, axis, polarity);
-  const search = cell * CELL_LINE_SEARCH_FRACTION;
+  const innerSearch = cell * CELL_LINE_SEARCH_FRACTION;
+  const outerSearch = cell * CELL_LINE_OUTER_SEARCH_FRACTION;
   const accepted: Array<Quad | null> = [];
   let kept = 0;
   let strength = 0;
   for (let i = 0; i < 10; i++) {
     const ideal = i * cell;
+    const search = i === 0 || i === 9 ? outerSearch : innerSearch;
     const xs: number[] = [];
     const ys: number[] = [];
     let lineStrength = 0;

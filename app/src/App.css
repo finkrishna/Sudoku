@@ -46,3 +46,15 @@ body {
   margin-left: 10px;
   margin-right: 10px;
 }
+
+.live-back {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3000;
+  padding: 0.4rem 0.7rem;
+  background: #fff;
+  color: #161616;
+  font-weight: 700;
+  text-decoration: none;
+}

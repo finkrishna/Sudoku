@@ -1,21 +1,29 @@
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z8Z734F5Y)
-# Augmented Reality Sudoku Solver
+# Sudoku photo solver
 
-You can find details on how this project works in the video. You can also try it out here:
+**Try it:** https://finkrishna.github.io/Sudoku/
 
-https://sudoku.cmgresearch.com
+Take or upload a photo of a partly solved Sudoku, which may include handwritten entries. The page reads the grid, lets you check and correct every cell, flags rule conflicts, and solves the puzzle. Everything runs in your browser and photos never leave your device.
 
-[![Demo Video](https://img.youtube.com/vi/cOC-ad0BsY0/0.jpg)](https://www.youtube.com/watch?v=cOC-ad0BsY0)
+- Digit reader: a small TF.js model trained on printed fonts and handwritten digits (MNIST), with cell cleanup and pencil-mark handling. Data sources, licences and measured accuracy (synthetic only so far) are in [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md).
+- Solver: Dancing Links (Algorithm X). It reports "no solution" and "multiple solutions" instead of guessing.
+- Known limits: accuracy on real photos is still being measured, so always check the review grid before solving.
 
-This project will let you use your phone (or your computers webcam) as an Augmented Reality camera for solving Sudoku puzzles.
+## Credits
 
-It's an interesting proof of concept to see how powerful browsers on phone are now.
+Forked from [atomic14/ar-browser-sudoku](https://github.com/atomic14/ar-browser-sudoku) by atomic14 (CC0), which provided the grid detection, homography, the original printed-digit model and the DLX solver. The original project's write-up: https://atomic14.com/2020/07/25/browser-ar-sudoku.html
 
-To perform the OCR we use tensorflowjs. The image processing is all carried out in customer code.
+## Development
 
-Hopefully after watching the video it should be mostly self explanatory...
+```
+cd app
+npm ci
+npm run dev        # local dev server
+npm test           # unit tests
+npm run test:e2e   # Playwright browser tests (npx playwright install chromium first)
+npm run build      # static build under /Sudoku/
+```
 
-A good place to start is the code in `app/src/augmentedReality/Processor.ts` as this steps through the processing pipeline described in the video.
+## Upstream README (original project)
 
 # This project consists of two folders:
 

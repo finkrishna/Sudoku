@@ -5,7 +5,7 @@
     <link rel="icon" href="%BASE_URL%favicon.ico" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, minimal-ui"
+      content="width=device-width, initial-scale=1"
     />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Sudoku Augmented Reality" />
@@ -31,8 +31,11 @@
       src="https://ko-fi.com/widgets/widget_2.js"
     ></script>
     <style>
-      .floatingchat-container-wrap {
-        margin-bottom: 20px;
+      /* The Ko-fi overlay is position:fixed over the bottom of a phone
+         screen and covers Solve. Hide the injected widget. */
+      .floatingchat-container-wrap,
+      body > :not(#root):not(script):not(style):not(noscript) {
+        display: none !important;
       }
     </style>
   </head>

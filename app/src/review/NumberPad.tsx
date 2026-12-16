@@ -6,11 +6,16 @@ export default function NumberPad({ onDigit }: Props) {
   return (
     <div className="number-pad" id="number-pad" role="group" aria-label="Digits">
       {Array.from({ length: 9 }, (_, index) => index + 1).map((digit) => (
-        <button key={digit} type="button" onClick={() => onDigit(digit)}>
+        <button
+          key={digit}
+          type="button"
+          aria-keyshortcuts={String(digit)}
+          onClick={() => onDigit(digit)}
+        >
           {digit}
         </button>
       ))}
-      <button type="button" onClick={() => onDigit(0)}>
+      <button type="button" aria-keyshortcuts="0 Delete" onClick={() => onDigit(0)}>
         Clear
       </button>
     </div>

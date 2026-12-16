@@ -172,6 +172,26 @@ test("says when no grid was found and does not show an empty board", async () =>
   expect(screen.queryByRole("group", { name: /sudoku review/i })).not.toBeInTheDocument();
 });
 
+test("shows Loading reader… until the recognizer is ready", async () => {
+  let resolveLoad: (recognizer: CellRecognizer) => void = () => {};
+  const loadRecognizer = vi.fn(
+    () =>
+      new Promise<CellRecognizer>((resolve) => {
+        resolveLoad = resolve;
+      })
+  );
+  render(<ReviewPage loadRecognizer={loadRecognizer} readPuzzlePhoto={vi.fn()} />);
+  expect(screen.getByText("Loading reader…")).toBeInTheDocument();
+  expect(screen.queryByText(/Recognizer:/)).not.toBeInTheDocument();
+  resolveLoad({
+    id: "test-recognizer",
+    load: async () => undefined,
+    recognize: async () => [],
+  });
+  expect(await screen.findByText("Recognizer: test-recognizer")).toBeInTheDocument();
+  expect(screen.queryByText("Loading reader…")).not.toBeInTheDocument();
+});
+
 test("reports a recognizer that fails to load", async () => {
   render(
     <ReviewPage
@@ -184,7 +204,47 @@ test("reports a recognizer that fails to load", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /could not load the recognizer\. model 404/i
   );
+  expect(screen.queryByText("Loading reader…")).not.toBeInTheDocument();
   expect(screen.getByLabelText(/take a photo or upload/i)).toBeEnabled();
+});
+
+test("cell buttons name the row, column, digit, and a low-confidence read", async () => {
+  const photo = photoFrom(blanks(), (reading, index) => {
+    if (index === 2 * 9 + 4) return { ...reading, digit: 7, confidence: 0.1 };
+    return reading;
+  });
+  setup({ initialRead: photo });
+  await screen.findByText("Recognizer: test-recognizer");
+  const named = screen.getByRole("button", {
+    name: "Row 3, column 5, 7, read, low confidence",
+  });
+  expect(named).toHaveAttribute("type", "button");
+  expect(named).toHaveAttribute("data-low-confidence", "true");
+});
+
+test("the number pad and digit keys edit the selected cell", async () => {
+  setup({ initialRead: photoFrom(blanks()) });
+  await screen.findByText("Recognizer: test-recognizer");
+  const target = cell(/Row 3, column 5, blank/i);
+  fireEvent.keyDown(window, { key: "7" });
+  expect(target).toBeInTheDocument();
+
+  fireEvent.click(target);
+  const pad = screen.getByRole("group", { name: "Digits" });
+  const seven = screen.getByRole("button", { name: "7" });
+  expect(pad).toContainElement(seven);
+  seven.focus();
+  expect(seven).toHaveFocus();
+  fireEvent.keyDown(seven, { key: "7" });
+  expect(cell(/Row 3, column 5, 7, read/i)).toBeInTheDocument();
+
+  fireEvent.keyDown(screen.getByRole("button", { name: "Clear" }), { key: "Backspace" });
+  expect(cell(/Row 3, column 5, blank/i)).toBeInTheDocument();
+
+  fireEvent.keyDown(window, { key: "4" });
+  expect(cell(/Row 3, column 5, 4, read/i)).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "Delete" });
+  expect(cell(/Row 3, column 5, blank/i)).toBeInTheDocument();
 });
 
 test("edits a cell from the number pad and can clear it", async () => {

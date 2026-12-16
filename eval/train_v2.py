@@ -5,6 +5,7 @@ from zipfile import ZipFile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from cleanup import clean
 from baseline import TF, idx, render
 
 HOLDOUT = set("Anton Arimo Bevan Cabin Cabin_Condensed Comfortaa Cousine Exo "
@@ -28,7 +29,10 @@ def printed_split(held, rng):
                 yield digit, render(font, str(digit), rng)
 
 
-def cell(image):
+def cell(image, *, raw_cell=True):
+    if raw_cell:
+        image = clean(image)
+    # S2 reproduction uses already cropped glyphs, without cell borders.
     return np.asarray(image.resize((SIZE, SIZE), Image.Resampling.BILINEAR))
 
 
@@ -69,10 +73,10 @@ def training(rng):
         if digit:
             im = Image.fromarray(pixels)
             crop = Image.fromarray(255-np.asarray(im.crop(im.getbbox())))
-            yield digit, cell(crop)
+            yield digit, cell(crop, raw_cell=False)
             yield digit, augment(crop, rng)
     for digit, im in printed_split(False, rng):
-        yield digit, cell(im)
+        yield digit, cell(im, raw_cell=False)
         for _ in range(4):
             yield digit, augment(im, rng)
     for _ in range(12000):

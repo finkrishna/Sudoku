@@ -10,12 +10,19 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from baseline import TF, handwritten
 from train_v2 import fonts
 
+seed = int(sys.argv[1]) if len(sys.argv) > 1 else 83
 rng = np.random.default_rng(83)
 samples = {i: [] for i in range(1, 10)}
 for digit, sample in handwritten():
     samples[digit].append(sample)
 for pool in samples.values():
     rng.shuffle(pool)
+if seed != 83:
+    # S3b popped at most 222 per digit (largest handwritten row total).
+    rng = np.random.default_rng(seed)
+    for pool in samples.values():
+        del pool[-222:]
+        rng.shuffle(pool)
 
 
 def board(font):

@@ -84,7 +84,7 @@ excluding loading and input preparation). Browser timing NOT MEASURED.
 
 ## S3b · SYNTHETIC full boards
 
-From the repo root run `(cd app && npm ci)`, `sh eval/run.sh` for S1 dependencies
+At commit 0fbe507 run `(cd app && npm ci)`, `sh eval/run.sh` for S1 dependencies
 and then `node eval/synthetic.mjs > eval/results_synthetic.txt` with Node 26.8.1.
 The harness uses the S1 Python dependencies and data licences above, S2 TF.js
 4.22.0 CPU, [esbuild 0.25.12](https://github.com/evanw/esbuild) (MIT) and
@@ -125,3 +125,62 @@ The results implicate both edge remnants and excessive margins. Evaluate
 adaptive line removal and ink bounds before resize on independent photos,
 especially faint marks and strokes touching borders. No retraining or deployed
 crop changes. Real photo accuracy is NOT MEASURED because photos are pending.
+
+## S3c cell cleanup
+
+Shared [defaults](../app/src/ocr/cleanup.json) are engineering choices for
+synthetic cells. Set ratios in (0,1), with edgeFraction below half and
+faintRatio above inkRatio. The following rules precede the S2 resize.
+
+1. Retain S3b's paperQuantile 0.75 (sorted index floor of fraction × count)
+   and inkRatio 0.70. Count pixels strictly below that fraction of paper
+   in each original row and column.
+2. Search the outer edgeFraction 0.12 of each axis, allowing more skew than
+   S3b's 8 px mask. Picked lineCoverage 0.45 to catch partial lines around
+   half a cell long. Replace everything through the innermost qualifying
+   line plus haloFraction 0.02 with paper, rounding both widths up. The
+   halo approximates the generator's maximum 2 px blur on 100 px cells.
+3. Use eight neighbors to connect diagonals. Require vertical extent minSpan
+   0.18 (chosen to reject flecks well below the simulated digit height) and
+   at least one pixel outside all four edge bands. Without the latter check,
+   114 development blanks became digits. Choose greatest pixel count,
+   breaking ties by first pixel in scan order. Retry if empty with faintRatio
+   0.89, picked to include the 204/240 pencil fixture. If still empty use white.
+4. Crop original cleaned intensities to that component's bounding rectangle.
+   Center by padding with paper to at least ceil(minAspect × height) pixels
+   wide, odd extra pixel on the right. Picked 0.35 to limit stretching of
+   narrow ones while retaining S2's square resize. For faint fallback alone,
+   map crop minimum to black and paper to white linearly, clipping above
+   white and rounding halves up to recover low contrast.
+
+A detached stroke may fall outside the winning box. Long edge strokes can
+be masked, faint shadows amplified and very short marks discarded. Four
+constructed cases passed exact tensor parity and model predictions (pencil
+7, line-touching 7, thin 1, specks blank). Real photos NOT MEASURED, pending data.
+
+With S3b dependencies, run from root using the following commands.
+
+```
+node eval/synthetic.mjs 83 > eval/results_cleanup_dev.txt
+node eval/synthetic.mjs 20261216 > eval/results_cleanup_fresh.txt
+```
+
+| SYNTHETIC boards | Blank | Printed | Handwritten |
+|---|---:|---:|---:|
+| S3b development before | 1836/1836 (100%) | 905/1836 (49.29%) | 981/1836 (53.43%) |
+| [Development after](../eval/results_cleanup_dev.txt) | 1836/1836 (100%) | 1783/1836 (97.11%) | 1782/1836 (97.06%) |
+| [Fresh after](../eval/results_cleanup_fresh.txt) | 1836/1836 (100%) | 1773/1836 (96.57%) | 1794/1836 (97.71%) |
+
+Both runs returned 68/68 boards within the S3b corner tolerance. Links include
+all confusion matrices. After freezing cleanup, seed 20261216 changed layouts
+and distortions and excluded the last 222 entries of each seed 83 shuffled
+MNIST pool (maximum development usage per class). The same reserved fonts
+and generator remain. Fresh printed 1→7 occurred 29 times and 1→8 eight times.
+Handwritten 8→9 occurred four times.
+
+Kept S2 weights. The development gain with existing tight-glyph training
+supports fixing framing first. Retraining might address narrow ones but
+cleaning already cropped glyphs could erase genuine strokes and suppress
+the blank noise augmentation. No paired evidence of retraining benefit.
+Python cell() defaults to raw-cell cleanup for parity. S2 training and
+isolated evaluation explicitly retain their original pre-cropped inputs.

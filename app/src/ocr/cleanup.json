@@ -1,0 +1,10 @@
+{
+  "paperQuantile": 0.75,
+  "edgeFraction": 0.12,
+  "lineCoverage": 0.45,
+  "haloFraction": 0.02,
+  "inkRatio": 0.7,
+  "faintRatio": 0.89,
+  "minSpan": 0.18,
+  "minAspect": 0.35
+}

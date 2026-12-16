@@ -50,43 +50,8 @@ function score(mode, labels, cells) {
   })
 }
 
-// Preserve scale and position. Replace only the outside band with local paper tone.
-function mask(crop, margin) {
-  const data = new Uint8ClampedArray(10000)
-  for (let i = 0; i < data.length; i++) data[i] = crop.data[4*i]
-  const paper = data.slice().sort()[7500]
-  for (let i = 0; i < data.length; i++) {
-    const x = i % 100, y = Math.floor(i / 100)
-    if (Math.min(x,y,99-x,99-y) < margin) data[i] = paper
-  }
-  return {data, width:100, height:100}
-}
-
-// Exploratory settings only, chosen to test framing without changing model inputs' contrast.
-const margin = Number(process.env.MARGIN ?? 8)
-const inkRatio = Number(process.env.INK_RATIO ?? .7)
+const seed = Number(process.argv[2] ?? 83)
 const tolerance = Number(process.env.CORNER_PX ?? 25)
-function tight(crop) {
-  const {data} = crop
-  const cutoff = data.slice().sort()[7500] * inkRatio
-  let left = 100, top = 100, right = -1, bottom = -1
-  for (let i = 0; i < data.length; i++) {
-    if (data[i] >= cutoff) continue
-    const x = i % 100, y = Math.floor(i / 100)
-    left = Math.min(x,left)
-    right = Math.max(x,right)
-    top = Math.min(y,top)
-    bottom = Math.max(y,bottom)
-  }
-  if (right < left) return crop
-  const width = right-left+1, height = bottom-top+1
-  const pixels = new Uint8ClampedArray(width*height)
-  for (let y = top; y <= bottom; y++) {
-    pixels.set(data.subarray(100*y+left,100*y+right+1), (y-top)*width)
-  }
-  return {data:pixels, width, height}
-}
-
 let total = 0, returned = 0, aligned = 0
 async function evaluate([labels, expected], pixels) {
   total++
@@ -98,18 +63,15 @@ async function evaluate([labels, expected], pixels) {
     throw err
   }
   returned++
-  const {cells, corners, crops} = result
+  const {cells, corners} = result
   if (['topLeft','topRight','bottomRight','bottomLeft'].every((key,i) => {
     const {x,y} = corners[key]
     return Math.hypot(x-expected[i][0], y-expected[i][1]) <= tolerance
   })) aligned++
   score('pipeline', labels, cells)
-  const masked = crops.map(c => mask(c,margin))
-  score('masked', labels, await digitsV2.recognize(masked))
-  score('tight', labels, await digitsV2.recognize(masked.map(tight)))
 }
 
-const generator = spawn('tensorflow/.venv/bin/python', ['-B','eval/synthetic.py'], {
+const generator = spawn('tensorflow/.venv/bin/python', ['-B','eval/synthetic.py', String(seed)], {
   stdio: ['ignore','pipe','inherit']
 })
 const exit = once(generator, 'close')
@@ -127,7 +89,7 @@ for await (const chunk of generator.stdout) {
 assert.equal((await exit)[0], 0)
 assert.equal(pending.length, 0)
 assert.ok(total && returned)
-console.log('SYNTHETIC', {total, returned, aligned, tolerance, margin, inkRatio})
+console.log('SYNTHETIC', {total, returned, aligned, tolerance, seed})
 console.log('Rows true, columns predicted 0–9. All returned grids.')
 for (const [mode, groups] of Object.entries(scores)) {
   for (const [kind, matrix] of Object.entries(groups)) {

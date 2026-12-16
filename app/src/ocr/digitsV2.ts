@@ -1,3 +1,4 @@
+import { clean } from "./cleanup";
 import * as tf from "@tensorflow/tfjs";
 import type { CellRecognizer } from "./types";
 
@@ -48,8 +49,9 @@ export function preprocess({ width, height, data }: Pick<ImageData, "width" | "h
       gray[i] = (19595 * data[j] + 38470 * data[j + 1] + 7471 * data[j + 2] + 32768) >> 16;
     }
   }
-  const rows = resizeAxis(gray, width, height, false);
-  const pixels = resizeAxis(rows, height, size, true);
+  const crop = clean(gray, width, height);
+  const rows = resizeAxis(crop.pixels, crop.width, crop.height, false);
+  const pixels = resizeAxis(rows, crop.height, size, true);
   return Float32Array.from(pixels, p => 1 - Math.fround(p / 255));
 }
 

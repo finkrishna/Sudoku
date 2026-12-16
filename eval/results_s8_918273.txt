@@ -1,0 +1,57 @@
+SYNTHETIC { total: [33m68[39m, returned: [33m68[39m, aligned: [33m68[39m, tolerance: [33m25[39m, seed: [33m918273[39m }
+Rows true, columns predicted 0–9. All returned grids.
+pipeline handwritten 1803/1836 98.20%
+0 0 0 0 0 0 0 0 0 0
+0 202 1 0 0 0 0 0 1 0
+0 0 194 0 0 0 0 0 0 0
+0 0 1 178 0 2 0 1 0 1
+1 0 0 0 193 0 0 1 0 0
+1 1 2 2 0 230 0 0 0 0
+2 0 0 0 0 0 207 0 3 0
+0 1 1 0 0 0 0 195 1 0
+2 1 0 0 0 0 0 0 204 2
+0 2 0 0 1 0 1 0 1 200
+pipeline printed 1836/1836 100.00%
+0 0 0 0 0 0 0 0 0 0
+0 208 0 0 0 0 0 0 0 0
+0 0 217 0 0 0 0 0 0 0
+0 0 0 205 0 0 0 0 0 0
+0 0 0 0 190 0 0 0 0 0
+0 0 0 0 0 191 0 0 0 0
+0 0 0 0 0 0 199 0 0 0
+0 0 0 0 0 0 0 216 0 0
+0 0 0 0 0 0 0 0 197 0
+0 0 0 0 0 0 0 0 0 213
+pipeline notes 1836/1836 100.00%
+1836 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+{
+  styles: {
+    handwritten: { printed: [33m45[39m, handwritten: [33m1785[39m, unknown: [33m6[39m },
+    printed: { printed: [33m1822[39m, handwritten: [33m14[39m, unknown: [33m0[39m },
+    notes: { printed: [33m0[39m, handwritten: [33m0[39m, unknown: [33m1836[39m }
+  },
+  puzzles: [ [33m41[39m, [33m22[39m, [33m5[39m ],
+  errors: [33m33[39m,
+  cells: [33m5508[39m,
+  curve: [
+    { threshold: [33m0.5[39m, flagged: [33m9[39m, caught: [33m4[39m },
+    { threshold: [33m0.6[39m, flagged: [33m23[39m, caught: [33m8[39m },
+    { threshold: [33m0.7[39m, flagged: [33m52[39m, caught: [33m17[39m },
+    { threshold: [33m0.8[39m, flagged: [33m78[39m, caught: [33m19[39m },
+    { threshold: [33m0.9[39m, flagged: [33m126[39m, caught: [33m24[39m },
+    { threshold: [33m0.95[39m, flagged: [33m201[39m, caught: [33m29[39m },
+    { threshold: [33m0.98[39m, flagged: [33m343[39m, caught: [33m30[39m },
+    { threshold: [33m0.99[39m, flagged: [33m464[39m, caught: [33m32[39m },
+    { threshold: [33m0.995[39m, flagged: [33m2460[39m, caught: [33m32[39m },
+    { threshold: [33m0.999[39m, flagged: [33m2995[39m, caught: [33m32[39m }
+  ]
+}

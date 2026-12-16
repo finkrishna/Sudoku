@@ -1,5 +1,8 @@
 {
-  "invertBelow": 128,
+  "invertBelow": 1,
+  "polarityMargin": 20,
+  "darkBackground": 72,
+  "strokeTail": 0.08,
   "paperQuantile": 0.75,
   "edgeFraction": 0.12,
   "lineCoverage": 0.45,

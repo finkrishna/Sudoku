@@ -458,13 +458,15 @@ After the two corrections, val scoring uses 25 photo boards.
 
 ### Polarity
 
-Before the S3c rules, if the median grayscale value is strictly below
-`invertBelow` 128, replace each pixel with 255 minus itself. Python
-`eval/cleanup.py` and TypeScript `app/src/ocr/cleanup.ts` both read that key.
-The parity fixture adds an inverted thin one, which the recognizer reads as 1.
-`before` below disables this step (`invertBelow` 0) on S6 weights.
-`polarity` is the same weights with the step on. `after` is the fine-tuned
-weights with the step on.
+S7, now replaced, inverted a crop when its median was strictly below 128.
+`before` in the table below is S6 weights with that step forced off
+(`invertBelow` 0). `polarity` is the same weights with the median step on.
+`after` is the fine-tuned weights with the median step on. The parity fixture
+still includes an inverted thin one.
+
+S8 replaces the median test. See the S8 section. `invertBelow` remains only
+as an off switch: 0 skips polarity, and any positive value enables the stroke
+rule. The shipped value is 1. It is not a gray cutoff.
 
 ### Fine-tune
 
@@ -522,6 +524,67 @@ Validation selected confidence **below 0.78**. On test that flags 377/16200
 cells (2.33%) and catches 204/443 errors (46.05%). On the 31 photo boards it
 flags 243 cells and catches 137/232 errors. Val itself, same cutoff: 551
 flagged, 284/700 caught.
+
+## S8 stroke polarity
+
+The median rule and the fine-tune both cut photo digit accuracy. On val
+(25 photo boards after the two label corrections, 175 screenshots), 109 photo
+cells had median below 128. Their raw border median was 112, and the
+interior 10th percentile sat 24 levels below that. They are dark ink on dim
+paper. Screenshot cells under the same rule had border median 36 and an
+interior 90th percentile 43 levels above that paper. Inverting the photo cells with S6 weights took those
+digit cells from 58/65 correct to 7/65. On cells the median rule did not
+change, the fine-tune moved photo digits from 922/1114 to 881/1114 and photo
+empties from 542/819 to 712/819. Net val photo errors still fell, so the
+fine-tune weights were kept. No retraining.
+
+The replacement compares ink with paper inside one cell. A board-wide
+grid-line vote left mixed screenshots half-inverted and gave back screenshot
+digits (best val result 7314/7651 versus 7350/7651 for the median rule).
+The per-cell rule does not. Paper is the upper-middle rank of the interior
+outside `edgeFraction`. The dark and light tails are the `strokeTail` 0.08 ranks.
+`polarityMargin` 20 and `darkBackground` 72 were picked on val: fallbacks
+64 and 72 tied on the fine-tuned photo and screenshot error counts, 80
+inverted 6 photo cells and lost a photo digit, and tail 0.10 lost screenshot
+digits (7445/7651 to 7433/7651). Python and TypeScript matched on all
+16200 val cells.
+
+Val, fine-tuned weights, stroke rule, cutoff re-derived as 0.77:
+
+| Val | Empty | Candidates | Digits | Errors | Boards 0/1/2+ |
+|---|---:|---:|---:|---:|---:|
+| all | 2327/2347 (99.15%) | 4928/5023 (98.11%) | 8385/8830 (94.96%) | 560 | 159/3/38 |
+| photo | 398/417 (95.44%) | 340/429 (79.25%) | 940/1179 (79.73%) | 347 | 2/1/22 |
+| screenshot | 1929/1930 (99.95%) | 4588/4594 (99.87%) | 7445/7651 (97.31%) | 213 | 157/2/16 |
+
+The same weights with the median rule scored photo digits 890/1179 and
+screenshot digits 7350/7651. With polarity forced off they scored photo
+digits 940/1179 and screenshot digits 5584/7651.
+
+Photo 1→blank on that val run was 17, against 4 for S6 on the same pixels.
+15 of the 17 still contain ink, so cleanup did not drop the stroke. Eleven
+photo digits were cleaned to white. Their tallest remaining component was
+at most 35% of the cell, and 198/429 photo note cells already reach 36%.
+Lowering `minSpan` would keep notes before it recovered those digits.
+`minSpan` is unchanged. Synthetic seed 918273 with notes is unchanged from
+S7: blanks/notes 1836/1836, printed 1836/1836, handwritten 1803/1836,
+boards 41/22/5, 33 errors.
+
+Test was scored once, at the val cutoff 0.77. Oracle corners, stroke rule,
+fine-tuned weights.
+
+| Test | Empty | Candidates | Digits | Errors | Boards 0/1/2+ |
+|---|---:|---:|---:|---:|---:|
+| all | 2997/3018 (99.30%) | 4889/5010 (97.58%) | 7926/8172 (96.99%) | 388 | 151/9/40 |
+| photo | 644/665 (96.84%) | 473/542 (87.27%) | 1194/1304 (91.56%) | 200 | 4/6/21 |
+| screenshot | 2353/2353 (100%) | 4416/4468 (98.84%) | 6732/6868 (98.02%) | 188 | 147/3/19 |
+
+Photo digits rose from 89.03% to 91.56% and are still short of the S6
+no-polarity baseline, 93.25% (1216/1304). Photo errors fell from 232 to 200,
+which is also below the S6 error count of 273. Screenshot digits rose from
+97.70% to 98.02%. The leading photo mistakes are blank→1 (18) and 1→blank
+(17). On test, 0.77 flags 318/16200 cells (1.96%) and catches 168/388 errors
+(43.30%). On the 31 photo boards it flags 213 and catches 113/200.
 
 ### Synthetic seed 918273
 

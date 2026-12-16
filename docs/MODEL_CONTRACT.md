@@ -15,7 +15,7 @@ For color input we chose Pillow's L conversion, ignoring alpha and rounding
 (19595 R + 38470 G + 7471 B) / 65536. Training consumed grayscale.
 
 Apply [cell cleanup](MODEL_CARD.md#s3c-cell-cleanup) with S5 minimum component height 36% to raw cells. Both
-implementations read app/src/ocr/cleanup.json. S7 inverts the grayscale crop first when its median is strictly below invertBelow (128, half of 255). Remove projected border lines,
+implementations read app/src/ocr/cleanup.json. S8 decides polarity from the cell interior outside the edgeFraction band, before the other cleanup. The interior median (upper middle rank, index n//2) is the paper. strokeTail 0.08 takes the dark and light ranks, floor(n × tail) and floor(n × (1 − tail)). If the light tail is farther from paper than the dark tail by more than polarityMargin 20, invert. If the dark tail wins by that margin, do not. Otherwise invert only when paper is below darkBackground 72. invertBelow is only an off switch: 0 skips polarity and any positive value enables the stroke rule. It is not a gray cutoff. An interior smaller than 16 pixels uses the whole crop. These three cutoffs were picked on the Lexski validation split. Remove projected border lines,
 center the selected ink bounds with horizontal padding for narrow strokes,
 and return white for empty cells. Only the faint fallback stretches contrast.
 Resize the resulting crop to 20 × 20 with Pillow-compatible bilinear filtering,

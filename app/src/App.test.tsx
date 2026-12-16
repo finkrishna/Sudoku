@@ -51,6 +51,10 @@ test("opens on the photo review page and links to the live camera", async () => 
   expect(input).toHaveAttribute("accept", "image/*");
   expect(input).toHaveAttribute("capture", "environment");
   expect(screen.getByRole("link", { name: /live camera/i })).toHaveAttribute("href", "#live");
+  expect(screen.getByRole("link", { name: "Credits" })).toHaveAttribute(
+    "href",
+    "https://github.com/finkrishna/Sudoku/blob/master/ACKNOWLEDGEMENTS.md"
+  );
   expect(screen.queryByText(/imageCaptureTime/i)).not.toBeInTheDocument();
   expect(await screen.findByText("Recognizer: digits-v2")).toBeInTheDocument();
 });

@@ -3,6 +3,7 @@ import type { CornerPoints } from "../augmentedReality/imageProcessing/getCorner
 import type { CellRecognizer } from "../ocr/types";
 import { loadRecognizer as defaultLoadRecognizer } from "../recognition/config";
 import {
+  GRID_NOT_FOUND_MESSAGE,
   GridNotFoundError,
   readPuzzlePhoto as defaultReadPuzzlePhoto,
   type PhotoRead,
@@ -140,7 +141,7 @@ export default function ReviewPage({
       replaceBitmap(null);
       setSelected(null);
       if (readError instanceof GridNotFoundError) {
-        setError("No Sudoku grid was found in the image.");
+        setError(GRID_NOT_FOUND_MESSAGE);
       } else {
         const message = readError instanceof Error ? readError.message : String(readError);
         setError(message);
@@ -283,6 +284,9 @@ export default function ReviewPage({
       ) : (
         <p className="hint">The grid appears here after a photo is read.</p>
       )}
+      <footer className="credits">
+        <a href="https://github.com/finkrishna/Sudoku/blob/master/ACKNOWLEDGEMENTS.md">Credits</a>
+      </footer>
     </main>
   );
 }

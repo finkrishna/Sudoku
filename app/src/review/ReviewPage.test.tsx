@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, vi } from "vitest";
 import type { CellReading, CellRecognizer } from "../ocr/types";
 import type { PhotoRead } from "../recognition/photoPipeline";
-import { GridNotFoundError } from "../recognition/photoPipeline";
+import { GRID_NOT_FOUND_MESSAGE, GridNotFoundError } from "../recognition/photoPipeline";
 import { solve } from "../sudoku";
 import { LOW_CONFIDENCE_THRESHOLD } from "./confidence";
 import ReviewPage from "./ReviewPage";
@@ -166,9 +166,10 @@ test("says when no grid was found and does not show an empty board", async () =>
   fireEvent.change(screen.getByLabelText(/take a photo or upload/i), {
     target: { files: [new File(["png"], "empty.png", { type: "image/png" })] },
   });
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "No Sudoku grid was found in the image."
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(GRID_NOT_FOUND_MESSAGE);
+  expect(screen.getByRole("alert").textContent).toMatch(/fill the frame/i);
+  expect(screen.getByRole("alert").textContent).toMatch(/glare/i);
+  expect(screen.getByRole("alert").textContent).toMatch(/crop the screenshot/i);
   expect(screen.queryByRole("group", { name: /sudoku review/i })).not.toBeInTheDocument();
 });
 

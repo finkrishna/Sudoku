@@ -1,24 +1,21 @@
-import adaptiveThreshold from "../augmentedReality/imageProcessing/adaptiveThreshold";
-import getCornerPoints, { CornerPoints } from "../augmentedReality/imageProcessing/getCornerPoints";
-import getLargestConnectedComponent, {
-  Point,
-} from "../augmentedReality/imageProcessing/getLargestConnectedComponent";
+import { CornerPoints } from "../augmentedReality/imageProcessing/getCornerPoints";
 import findHomographicTransform from "../augmentedReality/imageProcessing/findHomographicTransform";
 import extractSquareFromRegion from "../augmentedReality/imageProcessing/applyHomographicTransform";
 import Image from "../augmentedReality/imageProcessing/Image";
 import type { CellReading, CellRecognizer } from "../ocr/types";
 import { loadRecognizer } from "./config";
+import { findGridCorners } from "./gridDetect";
 
 /** Same working size as Processor. Divisible by 9 so every cell crop is an integer square. */
 export const PROCESSING_SIZE = 900;
 
-const THRESHOLD = 20;
-const BLUR = 20;
+export const GRID_NOT_FOUND_MESSAGE =
+  "No Sudoku grid was found in the image. Fill the frame with the puzzle, avoid glare, or crop the screenshot to the grid.";
 
 export class GridNotFoundError extends Error {
   readonly code = "grid_not_found" as const;
   constructor() {
-    super("No Sudoku grid was found in the image");
+    super(GRID_NOT_FOUND_MESSAGE);
     this.name = "GridNotFoundError";
   }
 }
@@ -27,24 +24,6 @@ export interface PhotoRead {
   cells: CellReading[];
   crops: ImageData[];
   corners: CornerPoints;
-}
-
-function sideLength(p1: Point, p2: Point) {
-  const dx = p1.x - p2.x;
-  const dy = p1.y - p2.y;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-/** Same corner checks as Processor.sanityCheckCorners. */
-function cornersLookLikeAGrid(corners: CornerPoints) {
-  const top = sideLength(corners.topLeft, corners.topRight);
-  const left = sideLength(corners.topLeft, corners.bottomLeft);
-  const right = sideLength(corners.topRight, corners.bottomRight);
-  const bottom = sideLength(corners.bottomLeft, corners.bottomRight);
-  if (top < 0.5 * bottom || top > 1.5 * bottom) return false;
-  if (left < 0.7 * right || left > 1.3 * right) return false;
-  if (left < 0.5 * bottom || left > 1.5 * bottom) return false;
-  return true;
 }
 
 function greyFromBitmap(bitmap: ImageBitmap): Image {
@@ -67,20 +46,20 @@ function greyFromBitmap(bitmap: ImageBitmap): Image {
 }
 
 function locateGrid(image: Image): { square: Image; corners: CornerPoints } | null {
-  const thresholded = adaptiveThreshold(image.clone(), THRESHOLD, BLUR);
-  const minDim = Math.min(image.width, image.height);
-  const region = getLargestConnectedComponent(thresholded, {
-    minAspectRatio: 0.5,
-    maxAspectRatio: 1.5,
-    minSize: minDim * 0.3,
-    maxSize: minDim * 0.9,
-  });
-  if (!region) return null;
-  const corners = getCornerPoints(region);
-  if (!cornersLookLikeAGrid(corners)) return null;
+  const corners = findGridCorners(image);
+  if (!corners) return null;
   const transform = findHomographicTransform(PROCESSING_SIZE, corners);
   const square = extractSquareFromRegion(image, PROCESSING_SIZE, transform);
   return { square, corners };
+}
+
+/** Green-channel grey image in, full-resolution corners out. Used by the detection harness. */
+export function detectGridCorners(
+  grey: Uint8ClampedArray,
+  width: number,
+  height: number
+): CornerPoints | null {
+  return findGridCorners(new Image(grey, width, height));
 }
 
 function cropsFromSquare(square: Image): ImageData[] {

@@ -11,6 +11,7 @@ import type { CellRecognizer } from "../ocr/types";
 import { RECOGNIZER_ID, loadRecognizer } from "./config";
 import { decodeGreyPng, encodeGreyPng, renderSyntheticGrid } from "./greyPng";
 import { PROCESSING_SIZE, GridNotFoundError, readPuzzlePhoto } from "./photoPipeline";
+import { findGridCorners } from "./gridDetect";
 import { UPSTREAM_BLANK_CONFIDENCE, findDigitImage, upstreamRecognizer } from "./upstreamRecognizer";
 import Image from "../augmentedReality/imageProcessing/Image";
 
@@ -170,6 +171,120 @@ describe("still-image pipeline", () => {
     expect(RECOGNIZER_ID).toBe("digits-v2");
     expect((await loadRecognizer()).id).toBe("digits-v2");
     expect((await loadRecognizer("upstream-printed-v1")).id).toBe(upstreamRecognizer.id);
+  });
+});
+
+function paintStraightGrid(
+  width: number,
+  height: number,
+  x0: number,
+  y0: number,
+  grid: number,
+  thickness: number,
+  ink: number,
+  paper: number
+) {
+  const bytes = new Uint8ClampedArray(width * height);
+  bytes.fill(paper);
+  const cell = grid / 9;
+  const plot = (x: number, y: number) => {
+    if (x >= 0 && y >= 0 && x < width && y < height) bytes[y * width + x] = ink;
+  };
+  for (let i = 0; i <= 9; i++) {
+    const yLine = Math.round(y0 + i * cell);
+    const xLine = Math.round(x0 + i * cell);
+    for (let t = 0; t < thickness; t++) {
+      for (let x = Math.round(x0); x < x0 + grid; x++) plot(x, yLine + t);
+      for (let y = Math.round(y0); y < y0 + grid; y++) plot(xLine + t, y);
+    }
+  }
+  return new Image(bytes, width, height);
+}
+
+function cornerDistance(
+  found: { x: number; y: number },
+  expected: { x: number; y: number }
+) {
+  return Math.hypot(found.x - expected.x, found.y - expected.y);
+}
+
+describe("grid detection", () => {
+  it("finds a grid that fills the frame", () => {
+    const size = 360;
+    const margin = 2;
+    const grid = size - margin * 2;
+    const found = findGridCorners(paintStraightGrid(size, size, margin, margin, grid, 3, 0, 255));
+    expect(found).not.toBeNull();
+    expect(cornerDistance(found!.topLeft, { x: margin, y: margin })).toBeLessThan(grid * 0.05);
+    expect(cornerDistance(found!.bottomRight, { x: margin + grid, y: margin + grid })).toBeLessThan(grid * 0.05);
+  });
+
+  it("finds light lines on a dark background", () => {
+    const size = 360;
+    const margin = 30;
+    const grid = 280;
+    const found = findGridCorners(paintStraightGrid(size, size, margin, margin, grid, 3, 255, 20));
+    expect(found).not.toBeNull();
+    expect(cornerDistance(found!.topLeft, { x: margin, y: margin })).toBeLessThan(grid * 0.05);
+    expect(cornerDistance(found!.bottomRight, { x: margin + grid, y: margin + grid })).toBeLessThan(grid * 0.05);
+  });
+
+  it("prefers a grid over a larger solid blob", () => {
+    const width = 520;
+    const height = 520;
+    const bytes = new Uint8ClampedArray(width * height);
+    bytes.fill(255);
+    for (let y = 10; y < 250; y++) {
+      for (let x = 10; x < 250; x++) bytes[y * width + x] = 0;
+    }
+    const grid = paintStraightGrid(width, height, 300, 300, 180, 3, 0, 255);
+    for (let i = 0; i < bytes.length; i++) {
+      if (grid.bytes[i] === 0) bytes[i] = 0;
+    }
+    const found = findGridCorners(new Image(bytes, width, height));
+    expect(found).not.toBeNull();
+    expect(cornerDistance(found!.topLeft, { x: 300, y: 300 })).toBeLessThan(24);
+    expect(found!.topLeft.x).toBeGreaterThan(200);
+    expect(found!.topLeft.y).toBeGreaterThan(200);
+  });
+
+  it("finds a moderately perspective grid", () => {
+    const width = 420;
+    const height = 480;
+    const bytes = new Uint8ClampedArray(width * height);
+    bytes.fill(240);
+    const tl = { x: 50, y: 80 };
+    const tr = { x: 350, y: 46 };
+    const bl = { x: 28, y: 400 };
+    const br = { x: 380, y: 430 };
+    const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+    });
+    const plot = (x: number, y: number) => {
+      const xi = Math.round(x);
+      const yi = Math.round(y);
+      if (xi >= 0 && yi >= 0 && xi < width && yi < height) bytes[yi * width + xi] = 0;
+    };
+    const stroke = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+      for (let s = 0; s <= steps; s++) {
+        const p = lerp(a, b, s / steps);
+        for (let t = -1; t <= 1; t++) plot(p.x + t, p.y);
+        for (let t = -1; t <= 1; t++) plot(p.x, p.y + t);
+      }
+    };
+    for (let i = 0; i <= 9; i++) {
+      const t = i / 9;
+      stroke(lerp(tl, bl, t), lerp(tr, br, t));
+      stroke(lerp(tl, tr, t), lerp(bl, br, t));
+    }
+    const found = findGridCorners(new Image(bytes, width, height));
+    expect(found).not.toBeNull();
+    expect(cornerDistance(found!.topLeft, tl)).toBeLessThan(20);
+    expect(cornerDistance(found!.topRight, tr)).toBeLessThan(20);
+    expect(cornerDistance(found!.bottomLeft, bl)).toBeLessThan(20);
+    expect(cornerDistance(found!.bottomRight, br)).toBeLessThan(20);
   });
 });
 

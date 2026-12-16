@@ -10,6 +10,9 @@ Take or upload a photo of a partly solved Sudoku, which may include handwritten 
 
 ## Credits
 
+Full list of everything used, with licences: [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+
+
 Forked from [atomic14/ar-browser-sudoku](https://github.com/atomic14/ar-browser-sudoku) by atomic14 (CC0), which provided the grid detection, homography, the original printed-digit model and the DLX solver. The original project's write-up: https://atomic14.com/2020/07/25/browser-ar-sudoku.html
 
 ## Development

@@ -188,3 +188,17 @@
 .status p {
   font-weight: 600;
 }
+
+.credits {
+  margin-top: 1.5rem;
+  padding: 0 0.75rem calc(0.25rem + env(safe-area-inset-bottom));
+  font-size: 0.85rem;
+}
+
+.credits a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: #1d4e89;
+}

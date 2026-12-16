@@ -1,0 +1,20 @@
+{
+  "license": "CC0-1.0",
+  "dataset": "Sudoku Image Recognition. The copy under .scratch/lexski/README.md records license cc0-1.0.",
+  "split": "train",
+  "note": "Two train images copied so an end-to-end test can upload them and check that a grid is found. They were not used to choose detection constants.",
+  "images": [
+    {
+      "file": "train-screenshot.webp",
+      "source": "images/00d0avo0egsc1.webp",
+      "kind": "screenshot",
+      "kind_basis": "Inspection: a phone Sudoku app, with score, timer and a number pad around the grid."
+    },
+    {
+      "file": "train-paper.webp",
+      "source": "images/37hd6ul31j9c1.webp",
+      "kind": "photo",
+      "kind_basis": "Inspection: a printed puzzle on paper, with a page number and a solution-page line beside the grid."
+    }
+  ]
+}

@@ -21,7 +21,7 @@ type Props = {
   loadRecognizer?: typeof defaultLoadRecognizer;
   readPuzzlePhoto?: typeof defaultReadPuzzlePhoto;
   initialRead?: PhotoRead;
-  /** Defaults to the picked provisional constant. */
+  /** Defaults to LOW_CONFIDENCE_THRESHOLD. */
   lowConfidenceThreshold?: number;
 };
 

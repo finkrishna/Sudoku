@@ -286,6 +286,32 @@ describe("grid detection", () => {
     expect(cornerDistance(found!.bottomLeft, bl)).toBeLessThan(20);
     expect(cornerDistance(found!.bottomRight, br)).toBeLessThan(20);
   });
+
+  it("pulls a corner off a spur and back onto the outer border", () => {
+    const width = 420;
+    const height = 420;
+    const margin = 70;
+    const grid = 280;
+    const image = paintStraightGrid(width, height, margin, margin, grid, 3, 0, 255);
+    const bytes = image.bytes;
+    const tip = { x: margin - 36, y: margin - 36 };
+    const steps = 40;
+    for (let s = 0; s <= steps; s++) {
+      const x = Math.round(margin + ((tip.x - margin) * s) / steps);
+      const y = Math.round(margin + ((tip.y - margin) * s) / steps);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const px = x + dx;
+          const py = y + dy;
+          if (px >= 0 && py >= 0 && px < width && py < height) bytes[py * width + px] = 0;
+        }
+      }
+    }
+    const found = findGridCorners(image);
+    expect(found).not.toBeNull();
+    expect(cornerDistance(found!.topLeft, { x: margin, y: margin })).toBeLessThan(grid * 0.05);
+    expect(cornerDistance(found!.topLeft, tip)).toBeGreaterThan(20);
+  });
 });
 
 describe("upstream blank detection", () => {

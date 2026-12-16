@@ -303,8 +303,7 @@ test("styles printed and handwritten digits differently when kind is known", asy
 });
 
 test("highlights scores below the named threshold and follows a configured override", async () => {
-  expect(LOW_CONFIDENCE_THRESHOLD).toBeGreaterThan(0);
-  expect(LOW_CONFIDENCE_THRESHOLD).toBeLessThanOrEqual(1);
+  expect(LOW_CONFIDENCE_THRESHOLD).toBe(0.77);
 
   const atThreshold = photoFrom(blanks(), (cell, index) => {
     if (index === 0) return { ...cell, digit: 1, confidence: LOW_CONFIDENCE_THRESHOLD };

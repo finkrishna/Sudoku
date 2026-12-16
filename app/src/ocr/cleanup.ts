@@ -1,9 +1,38 @@
 import defaults from "./cleanup.json" with { type: "json" };
 
 // Defaults and rationale in MODEL_CARD. Operates on a private grayscale copy.
+// invertBelow is an off switch: 0 skips polarity. A positive value runs the
+// stroke rule below. It is not a gray cutoff.
+function strokeInvert(gray: Uint8Array, w: number, h: number, cfg: typeof defaults) {
+  if (cfg.invertBelow <= 0) return false;
+  const y0 = Math.ceil(h * cfg.edgeFraction), x0 = Math.ceil(w * cfg.edgeFraction);
+  const y1 = h - y0, x1 = w - x0;
+  const boxed = y1 > y0 && x1 > x0;
+  let n = boxed ? (y1 - y0) * (x1 - x0) : 0;
+  const useFull = n < 16;
+  if (useFull) n = gray.length;
+  const flat = new Uint8Array(n);
+  if (useFull) flat.set(gray);
+  else {
+    let k = 0;
+    for (let y = y0; y < y1; y++) {
+      flat.set(gray.subarray(y * w + x0, y * w + x1), k);
+      k += x1 - x0;
+    }
+  }
+  flat.sort();
+  const paper = flat[Math.floor(n / 2)];
+  const dark = flat[Math.floor(n * cfg.strokeTail)];
+  const light = flat[Math.min(n - 1, Math.floor(n * (1 - cfg.strokeTail)))];
+  const darkGap = paper - dark, lightGap = light - paper;
+  if (lightGap > darkGap + cfg.polarityMargin) return true;
+  if (darkGap > lightGap + cfg.polarityMargin) return false;
+  return paper < cfg.darkBackground;
+}
+
 export function clean(gray: Uint8Array, w: number, h: number, options: Partial<typeof defaults> = {}) {
   const cfg = { ...defaults, ...options };
-  if (gray.slice().sort()[Math.floor(gray.length / 2)] < cfg.invertBelow)
+  if (strokeInvert(gray, w, h, cfg))
     gray.forEach((p, i) => { gray[i] = 255 - p });
   const paper = gray.slice().sort()[Math.floor(gray.length * cfg.paperQuantile)];
   const cutoff = paper * cfg.inkRatio;

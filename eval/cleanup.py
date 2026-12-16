@@ -9,11 +9,34 @@ from baseline import ROOT
 DEFAULTS = json.loads((ROOT / 'app/src/ocr/cleanup.json').read_text())
 
 
+def _stroke_invert(a, cfg):
+    """Ink-vs-paper polarity. invertBelow <= 0 disables it; the value is not a cutoff."""
+    if cfg['invertBelow'] <= 0:
+        return False
+    h, w = a.shape
+    y0, x0 = ceil(h * cfg['edgeFraction']), ceil(w * cfg['edgeFraction'])
+    mid = a[y0:h - y0, x0:w - x0]
+    if mid.size < 16:
+        mid = a
+    flat = np.sort(mid, axis=None)
+    n = flat.size
+    paper = int(flat[n // 2])
+    tail = cfg['strokeTail']
+    dark = int(flat[floor(n * tail)])
+    light = int(flat[min(n - 1, floor(n * (1 - tail)))])
+    dark_gap, light_gap = paper - dark, light - paper
+    if light_gap > dark_gap + cfg['polarityMargin']:
+        return True
+    if dark_gap > light_gap + cfg['polarityMargin']:
+        return False
+    return paper < cfg['darkBackground']
+
+
 def clean(image, **options):
     cfg = {**DEFAULTS, **options}
     a = np.array(image.convert('L'))
     h, w = a.shape
-    if np.sort(a.ravel())[a.size // 2] < cfg['invertBelow']:
+    if _stroke_invert(a, cfg):
         a = 255 - a
     paper = int(np.sort(a.ravel())[floor(a.size * cfg['paperQuantile'])])
     limit = paper * cfg['inkRatio']

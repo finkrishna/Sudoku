@@ -1,9 +1,20 @@
 import * as tf from "@tensorflow/tfjs";
-import { setWasmPath } from "@tensorflow/tfjs-backend-wasm";
+import "@tensorflow/tfjs-backend-wasm";
+import { setWasmPaths } from "@tensorflow/tfjs-backend-wasm";
 import { PuzzleBox } from "../imageProcessing/extractBoxes";
+import wasmPath from "@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm?url";
+import wasmSimdPath from "@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?url";
+import wasmThreadedSimdPath from "@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-threaded-simd.wasm?url";
 
-setWasmPath(`${process.env.PUBLIC_URL}/tfjs-backend-wasm.wasm`);
-const MODEL_URL = `${process.env.PUBLIC_URL}/tfjs_model/model.json`;
+// Vite emits each binary as its own asset. The 4.x backend chooses vanilla,
+// SIMD, or threaded-SIMD at runtime, so every filename has to be mapped.
+setWasmPaths({
+  "tfjs-backend-wasm.wasm": wasmPath,
+  "tfjs-backend-wasm-simd.wasm": wasmSimdPath,
+  "tfjs-backend-wasm-threaded-simd.wasm": wasmThreadedSimdPath,
+});
+
+const MODEL_URL = `${import.meta.env.BASE_URL}tfjs_model/model.json`;
 
 const CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const IMAGE_SIZE = 20;

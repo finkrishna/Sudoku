@@ -50,7 +50,7 @@ test("opens on the photo review page and links to the live camera", async () => 
   const input = await screen.findByLabelText(/take a photo or upload/i);
   expect(input).toHaveAttribute("accept", "image/*");
   expect(input).toHaveAttribute("capture", "environment");
-  expect(screen.getByRole("link", { name: /live camera/i })).toHaveAttribute("href", "#live");
+  expect(screen.getByRole("link", { name: /live preview of results/i })).toHaveAttribute("href", "#live");
   expect(screen.getByRole("link", { name: "Credits" })).toHaveAttribute(
     "href",
     "https://github.com/finkrishna/Sudoku/blob/master/ACKNOWLEDGEMENTS.md"

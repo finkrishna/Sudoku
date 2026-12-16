@@ -128,6 +128,10 @@ export default function LiveCamera() {
       <a className="live-back" href="#review">
         Back to photo review
       </a>
+      <p className="live-caveat">
+        Live preview: answers are drawn straight onto the camera feed with no review step, and it
+        doesn't always read the grid correctly. Use Take a photo for checked results.
+      </p>
       <video ref={videoRef} className="video-preview" width={10} height={10} playsInline muted />
       <canvas
         ref={previewCanvasRef}

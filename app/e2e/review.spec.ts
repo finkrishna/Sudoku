@@ -167,7 +167,7 @@ async function expectTapTargets(page: Page, label: string) {
   expect(fileBox!.width, `${label} file input width`).toBeGreaterThanOrEqual(44);
   expect(fileBox!.height, `${label} file input height`).toBeGreaterThanOrEqual(44);
 
-  const linkBox = await page.getByRole("link", { name: "Live camera" }).boundingBox();
+  const linkBox = await page.getByRole("link", { name: "Live preview of results" }).boundingBox();
   expect(linkBox, `${label} live camera link`).not.toBeNull();
   expect(linkBox!.height, `${label} live camera link height`).toBeGreaterThanOrEqual(44);
   expect(linkBox!.width, `${label} live camera link width`).toBeGreaterThanOrEqual(44);

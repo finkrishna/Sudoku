@@ -236,8 +236,13 @@ export default function ReviewPage({
       {modelId ? <p className="model-id">Recognizer: {modelId}</p> : null}
       <p>
         <a className="secondary-link" href="#live">
-          Live camera
+          Live preview of results
         </a>
+        <br />
+        <span className="hint">
+          Experimental: solves instantly from the camera feed, with no review step, and doesn't
+          always read the grid correctly. For reliable results, use Take a photo or upload.
+        </span>
       </p>
       {error ? <p role="alert">{error}</p> : null}
       {busy ? <p className="hint">Reading the photo…</p> : null}

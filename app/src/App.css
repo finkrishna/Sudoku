@@ -58,3 +58,16 @@ body {
   font-weight: 700;
   text-decoration: none;
 }
+
+.live-caveat {
+  position: absolute;
+  top: 52px;
+  left: 8px;
+  right: 8px;
+  z-index: 3000;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  background: rgba(255, 248, 225, 0.95);
+  color: #161616;
+  font-size: 0.85rem;
+}

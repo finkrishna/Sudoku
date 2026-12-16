@@ -83,7 +83,7 @@ test("offers a camera upload and names the recognizer from loadRecognizer", asyn
   expect(input).toHaveAttribute("type", "file");
   expect(input).toHaveAttribute("accept", "image/*");
   expect(input).toHaveAttribute("capture", "environment");
-  expect(screen.getByRole("link", { name: /live camera/i })).toHaveAttribute("href", "#live");
+  expect(screen.getByRole("link", { name: /live preview of results/i })).toHaveAttribute("href", "#live");
   expect(await screen.findByText("Recognizer: test-recognizer")).toBeInTheDocument();
   expect(loadRecognizer).toHaveBeenCalled();
 });

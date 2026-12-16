@@ -36,3 +36,48 @@ not verified. There is no blank class or grid detection in this evaluation.
 
 [NumPy 1.26.4](https://pypi.org/project/numpy/1.26.4/) (BSD-3-Clause) and
 [Pillow 11.3.0](https://pypi.org/project/pillow/11.3.0/) (MIT-CMU).
+
+# S2 · digits-v2
+
+Run `sh eval/run_v2.sh` to evaluate the committed TF.js Layers model and S1.
+Add `--train` to retrain and overwrite the export. Tested with the S1 Python
+environment, Node v26.8.1 and [TensorFlow.js 4.22.0](https://www.npmjs.com/package/@tensorflow/tfjs/v/4.22.0)
+(Apache 2.0). See [full matrices](../eval/results_v2.txt).
+
+| Isolated cells | S1 | v2 |
+|---|---:|---:|
+| MNIST test 1–9 | 74.46% | 8857/9020 (98.19%) |
+| S1 rendered subset, overlapping families | 100% | 307/310 (99.03%) |
+| Reserved fonts, independent for v2 only | 100% | 609/612 (99.51%) |
+| Synthetic blanks, seed 82 | No blank output | 1998/2000 (99.90%) |
+
+MNIST 1→7 fell from 328 to 2, 4→9 from 251 to 8 and 9→4 from 32 to 9.
+All three errors on reserved fonts were false blanks (2, 3 and 9).
+Synthetic blanks share a generator with training. Real photos NOT MEASURED.
+Faint writing, uncropped margins, pencil notes and stronger shadows remain
+untested. No style output or confidence calibration.
+
+## Recipe
+
+Use the same sources and licences listed above. Download the SHA-256 checked
+MNIST **train** pair only for fitting. Exclude zero. Use each cropped, inverted
+digit once clean and once augmented. Render 1–9 with the upstream recipe for
+each mapped Google font outside the 18 folders in `eval/train_v2.py` HOLDOUT,
+once clean plus four augmentations. Reserve all styles in those folders
+(68 files, seed 81 for evaluation). Add 12,000 simulated blanks. No test
+samples used for fitting or tuning. The original S1 printed comparison
+includes familiar typefaces and is descriptive only.
+
+Training seed 42, 132,574 examples. Chosen simulation ranges in augment()
+include ±2 pixel translation, variable scale, perspective, ±10° rotation,
+partial edge lines, blur, directional shading, noise and short blank-cell
+smudges. These are adjustable simulation choices without photo validation.
+Input [batch,20,20,1] grayscale, dark ink on light, bilinear resize then
+1 − pixel/255. Flatten, ReLU dense 192 and 96, softmax 0 (blank) through 9.
+NumPy cross-entropy with Adam, shuffled batches of 256, nine epochs at
+0.001 then three at 0.0003. Export final weights without model selection.
+
+JSON plus float32 weights total 388.063 decimal KB. On macOS arm64 Apple M4,
+Node TF.js pure JS CPU took 10.969 ms median for the first 81 MNIST nonzero
+test cells (31 synchronous predict and readback runs after five warmups,
+excluding loading and input preparation). Browser timing NOT MEASURED.

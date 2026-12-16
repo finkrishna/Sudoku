@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { CellRecognizer } from "../ocr/types";
 import { RECOGNIZER_ID, loadRecognizer } from "./config";
 import { decodeGreyPng, encodeGreyPng, renderSyntheticGrid } from "./greyPng";
+import { CELL_CROP_SIZE, cropsFromAlignedGrid, planCellCuts } from "./cellAlign";
 import { PROCESSING_SIZE, GridNotFoundError, readPuzzlePhoto } from "./photoPipeline";
 import { findGridCorners } from "./gridDetect";
 import { UPSTREAM_BLANK_CONFIDENCE, findDigitImage, upstreamRecognizer } from "./upstreamRecognizer";
@@ -311,6 +312,104 @@ describe("grid detection", () => {
     expect(found).not.toBeNull();
     expect(cornerDistance(found!.topLeft, { x: margin, y: margin })).toBeLessThan(grid * 0.05);
     expect(cornerDistance(found!.topLeft, tip)).toBeGreaterThan(20);
+  });
+});
+
+function paintAlignedGrid(
+  yLine: (index: number, x: number) => number,
+  xLine: (index: number, y: number) => number
+) {
+  const size = PROCESSING_SIZE;
+  const bytes = new Uint8ClampedArray(size * size);
+  bytes.fill(255);
+  const ink = (x: number, y: number) => {
+    const xi = Math.round(x);
+    const yi = Math.round(y);
+    if (xi >= 0 && yi >= 0 && xi < size && yi < size) bytes[yi * size + xi] = 0;
+  };
+  const place = (value: number) => Math.min(size - 1, Math.max(0, value));
+  for (let i = 0; i <= 9; i++) {
+    for (let x = 0; x < size; x++) {
+      const y = place(yLine(i, x));
+      for (let t = -1; t <= 1; t++) ink(x, y + t);
+    }
+    for (let y = 0; y < size; y++) {
+      const x = place(xLine(i, y));
+      for (let t = -1; t <= 1; t++) ink(x + t, y);
+    }
+  }
+  return new Image(bytes, size, size);
+}
+
+function paintBlob(image: Image, cx: number, cy: number, radius: number) {
+  const { bytes, width, height } = image;
+  for (let y = Math.floor(cy - radius); y <= cy + radius; y++) {
+    for (let x = Math.floor(cx - radius); x <= cx + radius; x++) {
+      if (x >= 0 && y >= 0 && x < width && y < height) bytes[y * width + x] = 0;
+    }
+  }
+}
+
+function interiorCentroid(crop: ImageData, margin: number) {
+  let weight = 0;
+  let sx = 0;
+  let sy = 0;
+  for (let y = margin; y < crop.height - margin; y++) {
+    for (let x = margin; x < crop.width - margin; x++) {
+      const ink = 255 - crop.data[(y * crop.width + x) * 4 + 1];
+      if (ink < 40) continue;
+      sx += x * ink;
+      sy += y * ink;
+      weight += ink;
+    }
+  }
+  return { x: sx / weight, y: sy / weight, weight };
+}
+
+describe("grid-line cell cuts", () => {
+  const cell = PROCESSING_SIZE / 9;
+
+  it("keeps the recognizer crop size and falls back when there are no lines", () => {
+    expect(CELL_CROP_SIZE).toBe(cell);
+    const blank = new Image(new Uint8ClampedArray(PROCESSING_SIZE * PROCESSING_SIZE).fill(240), PROCESSING_SIZE, PROCESSING_SIZE);
+    expect(planCellCuts(blank).mode).toBe("uniform");
+    const crops = cropsFromAlignedGrid(blank);
+    expect(crops).toHaveLength(81);
+    expect(crops[0].width).toBe(CELL_CROP_SIZE);
+    expect(crops[0].height).toBe(CELL_CROP_SIZE);
+    expect(crops[0].data[0]).toBe(240);
+  });
+
+  it("uses the uniform split when the lines already sit on a 1/9 grid", () => {
+    const even = paintAlignedGrid(
+      (index) => index * cell,
+      (index) => index * cell
+    );
+    expect(planCellCuts(even).mode).toBe("uniform");
+  });
+
+  it("centres a mark that sits in a bowed, uneven cell", () => {
+    const bow = 20;
+    const vertical = Array.from({ length: 10 }, (_, index) => 20 + index * 95);
+    const image = paintAlignedGrid(
+      (index, x) => 15 + index * 96 + bow * 4 * (x / PROCESSING_SIZE) * (1 - x / PROCESSING_SIZE),
+      (index) => vertical[index]
+    );
+    const row = 4;
+    const col = 0;
+    const midX = (vertical[col] + vertical[col + 1]) / 2;
+    const yAt = (index: number) =>
+      15 + index * 96 + bow * 4 * (midX / PROCESSING_SIZE) * (1 - midX / PROCESSING_SIZE);
+    const midY = (yAt(row) + yAt(row + 1)) / 2;
+    paintBlob(image, midX, midY, 14);
+
+    const plan = planCellCuts(image);
+    expect(plan.mode).toBe("lines");
+    const crop = cropsFromAlignedGrid(image)[row * 9 + col];
+    const center = interiorCentroid(crop, 10);
+    expect(center.weight).toBeGreaterThan(0);
+    expect(Math.abs(center.x - CELL_CROP_SIZE / 2)).toBeLessThan(12);
+    expect(Math.abs(center.y - CELL_CROP_SIZE / 2)).toBeLessThan(12);
   });
 });
 

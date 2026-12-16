@@ -364,3 +364,66 @@ precision. One solvable edit can contradict the photo.
 on labeled photos including genuine mistakes. Prototype a review prompt
 showing the crop and conflict, let the player keep the entry, and require
 explicit confirmation for every change. No UI or runtime suggestion changes.
+
+## Real-image evaluation
+
+S4 at e081829 uses [Lexski/sudoku-image-recognition](https://huggingface.co/datasets/Lexski/sudoku-image-recognition)
+(CC0-1.0). No training or train images used. The metadata has no capture-type
+or handwriting labels. Photo and screenshot results are pooled because file
+format does not reliably distinguish them. Kind accuracy is NOT MEASURABLE.
+Solved cells use the indicated digit. All unsolved cells count as blank.
+
+From the repository root with the dataset under ../Sudoku-photos/lexski/data
+and an empty output directory for each split, the commands used were
+
+```sh
+mkdir -p eval/s4_val eval/s4_test ../Sudoku-photos/s4-errors
+node eval/s4.mjs val
+tensorflow/.venv/bin/python -B eval/s4.py val
+node eval/s4.mjs test
+tensorflow/.venv/bin/python -B eval/s4.py test
+```
+
+Pillow 11.3.0 handles decoding and EXIF orientation. Node shims bitmap and canvas
+transport, so browser decoding differences remain possible. The app's still-image
+path runs at native input dimensions with digits-v2. Oracle runs the same warp,
+crops and recognizer using TL, BL, BR, TR annotations directly. Annotations can
+extend outside distorted grids. The chosen geometric criterion requires every
+corner within 5% of the mean annotated edge length (about 0.45 cell, configurable
+as the second Node argument). Only matched boards contribute pipeline OCR
+statistics. Oracle covers all boards, so these populations differ.
+
+Recommend reviewing confidence **below 0.90**. This maximized error-detection
+F1 on the validation pipeline over 0 through 1 in steps of 0.01 (lowest cutoff
+wins ties). Only 19/200 validation boards matched (172 missing, 9 outside).
+Review flagged 241/1,539 cells and caught 128/190 errors. The small matched
+sample limits how well this recommendation may transfer to other detectors.
+
+In eval/s4_{val,test}.json, matrix rows are truth and columns prediction
+(0 blank, then 1–9). Top entries give count, truth, prediction. Groups give
+correct and total for empty, candidates and digits in order. Boards count
+0, 1 and 2+ errors. Review and validation curve triples give cutoff, flagged
+cells and caught errors. The test split was run once with settings frozen.
+
+### Held-out results
+
+23/200 grids matched (11.5%). The detector returned no grid for 170 and
+missed tolerance for 7. End-to-end, 10/200 boards were perfect (5%).
+
+| Measure | Matched pipeline | Oracle corners |
+|---|---:|---:|
+| Empty | 508/560 (90.71%) | 2936/3018 (97.28%) |
+| Candidates | 344/396 (86.87%) | 4741/5010 (94.63%) |
+| Digit | 842/907 (92.83%) | 6823/8172 (83.49%) |
+| Perfect boards | 10/23 (43.48%) | 120/200 (60%) |
+| One error | 2/23 (8.70%) | 8/200 (4%) |
+| Two or more | 11/23 (47.83%) | 72/200 (36%) |
+| Review flags | 139/1863 (7.46%) | 631/16200 (3.90%) |
+| Errors caught | 99/169 (58.58%) | 415/1700 (24.41%) |
+
+Matched boards most often turned blanks into 1 (55), 4 (13), 2 (11)
+or 8 (10). Oracle most often lost 7 (151), 9 (145), 6 (129), 8 (128)
+and 5 (120) to blank. Review missed 1,285 oracle errors. Several worst
+oracle examples show light digits against dark or multicolored backgrounds.
+Matched failures include skewed paper grids and small candidate marks.
+These are observations from the gallery, not measured causes.

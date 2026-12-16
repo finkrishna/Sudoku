@@ -92,7 +92,7 @@ def fit(rng, epochs=12):
     fit_network(training(rng), rng, epochs, (192, 96, 10), TF/'downloads/v2.bin')
 
 
-def fit_network(examples, rng, epochs, shape, destination, *, initial=None, rate_scale=1.):
+def fit_network(examples, rng, epochs, shape, destination, *, initial=None, rate_scale=1., checkpoint=None):
     labels, pixels = zip(*examples)
     x = 1 - np.stack(pixels).reshape(-1, 400).astype('f')/255
     y = np.eye(shape[-1], dtype='f')[list(labels)]
@@ -129,6 +129,8 @@ def fit_network(examples, rng, epochs, shape, destination, *, initial=None, rate
                     second[j] = .999*second[j]+.001*grad**2
                     params[j] -= rate*first[j]/(np.sqrt(second[j])+1e-8)
         print(epoch+1, len(x), flush=True)
+        if checkpoint:
+            checkpoint(epoch+1, params)
     with destination.open('wb') as output:
         for p in params:
             p.astype('<f4').tofile(output)

@@ -427,3 +427,111 @@ and 5 (120) to blank. Review missed 1,285 oracle errors. Several worst
 oracle examples show light digits against dark or multicolored backgrounds.
 Matched failures include skewed paper grids and small candidate marks.
 These are observations from the gallery, not measured causes.
+
+## S7 · Polarity and Lexski fine-tune
+
+Training now includes the Lexski CC0 train split
+([Lexski/sudoku-image-recognition](https://huggingface.co/datasets/Lexski/sudoku-image-recognition),
+1,000 images) in addition to the S6 sources. Val (200) selects the checkpoint.
+Test (200) is scored once after that choice. Oracle corners only, so this is
+reading accuracy, not grid detection. Solved cells use the indicated digit.
+Unsolved cells, including pencil candidates, count as blank. Pillow 11.3.0
+decodes images and applies EXIF orientation. Node builds the cell bins.
+
+### Photo and screenshot labels
+
+`../Sudoku-photos/lexski/kind_labels.json` (the same directory as `.scratch/lexski`)
+labels the puzzle medium by eye. **photo** means the puzzle is on physical
+paper. **screenshot** means the puzzle is on a display, including a phone UI
+capture and a photograph of a monitor. File type and EXIF do not separate
+them: every reviewed file lacks EXIF, and 384/400 val+test images are WebP.
+The directory is read-only, so two validation corrections live in `eval/s7.py`
+and are applied at score time. val 25 (`images\5kkwnia2v9yc1.webp`) is a phone
+UI. val 135 (`images\oj7aa5ao7nxc1.webp`) is a photograph of a monitor.
+
+A full look at all 58 images labeled photo found those 2 errors (2/58, 3.4%).
+Eight screenshot labels inspected afterwards all agreed (0/8). The other 334
+screenshot labels were not opened one by one.
+
+Stored counts before correction: val 27 photo / 173 screenshot, test 31 / 169.
+After the two corrections, val scoring uses 25 photo boards.
+
+### Polarity
+
+Before the S3c rules, if the median grayscale value is strictly below
+`invertBelow` 128, replace each pixel with 255 minus itself. Python
+`eval/cleanup.py` and TypeScript `app/src/ocr/cleanup.ts` both read that key.
+The parity fixture adds an inverted thin one, which the recognizer reads as 1.
+`before` below disables this step (`invertBelow` 0) on S6 weights.
+`polarity` is the same weights with the step on. `after` is the fine-tuned
+weights with the step on.
+
+### Fine-tune
+
+Start from `tensorflow/downloads/s6.bin`. Replay polarity-on train cells
+(negative labels clipped to blank), `finetune.examples()` (synthetic pipeline
+cells and MNIST train digits) and 500 narrow synthetic ones (NumPy seed 714).
+Adam, 8 epochs, NumPy seed 713, `rate_scale` 0.25. Keep the epoch with the
+fewest validation cell errors. The saved `weights.bin` matches the final-epoch
+`last.bin` and differs from `s6.bin`, so epoch 8 was strictly best. This
+session did not retrain. It reproduced the frozen scores.
+
+Commands, from the repository root, after `node eval/lexski.py` has written
+RGBA sidecars and `node eval/s7.mjs` has written the cell bins:
+
+```sh
+tensorflow/.venv/bin/python -B eval/s7.py train
+tensorflow/.venv/bin/python -B eval/s7.py val
+tensorflow/.venv/bin/python -B eval/s7.py test
+NOTES=1 node eval/synthetic.mjs 918273 > eval/results_s7_918273.txt
+```
+
+The threshold is the validation cutoff in steps of 0.01 that maximises
+2 × caught / (errors + flagged), the F1 of the review flag. The lowest
+cutoff wins a tie. Test uses the
+frozen cutoff from that same run. Confidence stays uncalibrated. The app
+threshold is unchanged.
+
+### Held-out oracle cells
+
+Groups are correct/total for empty, candidates, then digits. Boards are
+0, 1 and 2+ cell errors.
+
+| Test | Empty | Candidates | Digits | Errors | Boards 0/1/2+ |
+|---|---:|---:|---:|---:|---:|
+| before, all | 2936/3018 (97.28%) | 4741/5010 (94.63%) | 6823/8172 (83.49%) | 1700 | 120/8/72 |
+| polarity, all | 2937/3018 (97.32%) | 4751/5010 (94.83%) | 7863/8172 (96.22%) | 649 | 137/10/53 |
+| after, all | 2998/3018 (99.34%) | 4888/5010 (97.56%) | 7871/8172 (96.32%) | 443 | 148/10/42 |
+| before, photo | 602/665 (90.53%) | 420/542 (77.49%) | 1216/1304 (93.25%) | 273 | 3/3/25 |
+| polarity, photo | 603/665 (90.68%) | 420/542 (77.49%) | 1183/1304 (90.72%) | 305 | 3/3/25 |
+| after, photo | 645/665 (96.99%) | 473/542 (87.27%) | 1161/1304 (89.03%) | 232 | 4/5/22 |
+| before, screenshot | 2334/2353 (99.19%) | 4321/4468 (96.71%) | 5607/6868 (81.64%) | 1427 | 117/5/47 |
+| polarity, screenshot | 2334/2353 (99.19%) | 4331/4468 (96.93%) | 6680/6868 (97.26%) | 344 | 134/7/28 |
+| after, screenshot | 2353/2353 (100%) | 4415/4468 (98.81%) | 6710/6868 (97.70%) | 211 | 144/5/20 |
+
+On paper photos, polarity alone increased errors (273 to 305) and lowered
+digit accuracy. Fine-tuning then cut photo errors to 232 by recovering blanks
+and candidates. Photo digit accuracy is still lower than S6 without polarity
+(89.03% versus 93.25%). The large overall digit gain is mostly dark-mode
+screenshots (81.64% to 97.26% from polarity, then 97.70% after fine-tuning).
+After fine-tuning, the most common test mistakes are still digits read as
+blank: 1 (46), 4 (34) and 7 (26) overall. On photos the leaders are 1→blank
+(20) and blank→1 (18).
+
+Validation selected confidence **below 0.78**. On test that flags 377/16200
+cells (2.33%) and catches 204/443 errors (46.05%). On the 31 photo boards it
+flags 243 cells and catches 137/232 errors. Val itself, same cutoff: 551
+flagged, 284/700 caught.
+
+### Synthetic seed 918273
+
+Same generator as S6, notes on. Compared with `eval/results_s6_after_918273.txt`.
+
+| | Blank | Printed | Handwritten | Print kind | Hand kind | Boards 0/1/2+ | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S6 after | 1835/1836 (99.95%) | 1836/1836 | 1802/1836 (98.15%) | 1822/1836 (99.24%) | 1791/1836 (97.55%) | 40/22/6 | 35 |
+| S7 | 1836/1836 (100%) | 1836/1836 | 1803/1836 (98.20%) | 1822/1836 (99.24%) | 1785/1836 (97.22%) | 41/22/5 | 33 |
+
+Handwritten style lost six digits to `unknown` (1791 to 1785). Notes that had
+been called handwritten once are now all `unknown` (1836/1836). Digit errors
+fell by two. No UI change.

@@ -13,6 +13,8 @@ def clean(image, **options):
     cfg = {**DEFAULTS, **options}
     a = np.array(image.convert('L'))
     h, w = a.shape
+    if np.sort(a.ravel())[a.size // 2] < cfg['invertBelow']:
+        a = 255 - a
     paper = int(np.sort(a.ravel())[floor(a.size * cfg['paperQuantile'])])
     limit = paper * cfg['inkRatio']
     mask = a < limit

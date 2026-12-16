@@ -36,7 +36,7 @@ function resizeAxis(src: Uint8Array, length: number, lines: number, vertical: bo
   return dst;
 }
 
-export function preprocess({ width, height, data }: Pick<ImageData, "width" | "height" | "data">) {
+export function preprocess({ width, height, data }: Pick<ImageData, "width" | "height" | "data">, options?: Parameters<typeof clean>[3]) {
   const count = width * height;
   if (!width || !height || (data.length !== count && data.length !== count * 4)) {
     throw new Error("Expected a nonempty grayscale or RGBA crop");
@@ -50,7 +50,7 @@ export function preprocess({ width, height, data }: Pick<ImageData, "width" | "h
       gray[i] = (19595 * data[j] + 38470 * data[j + 1] + 7471 * data[j + 2] + 32768) >> 16;
     }
   }
-  const crop = clean(gray, width, height);
+  const crop = clean(gray, width, height, options);
   const rows = resizeAxis(crop.pixels, crop.width, crop.height, false);
   const pixels = resizeAxis(rows, crop.height, size, true);
   return Float32Array.from(pixels, p => 1 - Math.fround(p / 255));

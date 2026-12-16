@@ -32,12 +32,12 @@ await Promise.all([digitsV2.load(), digitsV2.load()])
 const batch = Array.from({ length: 81 }, (_, i) => crops[i % crops.length])
 const singles = []
 for (const crop of crops) singles.push(...await digitsV2.recognize([crop]))
-for (const [name, digit] of Object.entries({ pencil: 7, touching: 7, 'thin-one': 1, specks: 0, notes: 0 })) {
+for (const [name, digit] of Object.entries({ 'inverted-one': 1, pencil: 7, touching: 7, 'thin-one': 1, specks: 0, notes: 0 })) {
   const i = fixtures.findIndex(f => f.name === name)
   assert.ok(i >= 0, name)
   assert.equal(singles[i].digit, digit, name)
 }
-console.log('Five synthetic risk cases passed')
+console.log('Six synthetic risk cases passed')
 const results = await digitsV2.recognize(batch)
 assert.equal(results.length, 81)
 results.forEach(({ digit, confidence, kind }, i) => {

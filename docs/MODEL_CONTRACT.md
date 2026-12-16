@@ -15,7 +15,7 @@ For color input we chose Pillow's L conversion, ignoring alpha and rounding
 (19595 R + 38470 G + 7471 B) / 65536. Training consumed grayscale.
 
 Apply [cell cleanup](MODEL_CARD.md#s3c-cell-cleanup) with S5 minimum component height 36% to raw cells. Both
-implementations read app/src/ocr/cleanup.json. Remove projected border lines,
+implementations read app/src/ocr/cleanup.json. S7 inverts the grayscale crop first when its median is strictly below invertBelow (128, half of 255). Remove projected border lines,
 center the selected ink bounds with horizontal padding for narrow strokes,
 and return white for empty cells. Only the faint fallback stretches contrast.
 Resize the resulting crop to 20 × 20 with Pillow-compatible bilinear filtering,
@@ -44,7 +44,7 @@ From the repository root with the S2 dependencies installed, run
 `tensorflow/.venv/bin/python -B eval/test_parity.py` to regenerate
 `app/src/ocr/parity.json` using training's `cell()` and NumPy normalization.
 The fixtures include grayscale and RGBA textures, faint pencil, a grid contact,
-a thin one, small candidate notes and scattered specks. The Vitest test allows absolute error 1e-7 per
+a thin one, that same one inverted, small candidate notes and scattered specks. The Vitest test allows absolute error 1e-7 per
 element for float32 rounding. Run `node eval/check_parity.mjs` with Node 26.8.1
 for exact input float32 comparison, NumPy style probability agreement within 1e-5 and local model loading and batching checks.
 These checks measure preprocessing agreement, not photo accuracy.

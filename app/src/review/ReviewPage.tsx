@@ -48,6 +48,7 @@ export default function ReviewPage({
   const requestId = useRef(0);
 
   const [modelId, setModelId] = useState<string | null>(null);
+  const [readerPhase, setReaderPhase] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [outlineError, setOutlineError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,16 +71,23 @@ export default function ReviewPage({
 
   function ensureRecognizer() {
     if (!pendingRecognizer.current) {
-      pendingRecognizer.current = loadRef.current().then(
-        (recognizer) => {
-          setModelId(recognizer.id);
+      pendingRecognizer.current = loadRef
+        .current()
+        .then(async (recognizer) => {
+          await recognizer.load();
           return recognizer;
-        },
-        (loadError: unknown) => {
-          pendingRecognizer.current = null;
-          throw loadError;
-        }
-      );
+        })
+        .then(
+          (recognizer) => {
+            setModelId(recognizer.id);
+            setReaderPhase("ready");
+            return recognizer;
+          },
+          (loadError: unknown) => {
+            pendingRecognizer.current = null;
+            throw loadError;
+          }
+        );
     }
     return pendingRecognizer.current;
   }
@@ -88,6 +96,7 @@ export default function ReviewPage({
     let cancelled = false;
     ensureRecognizer().catch((loadError: unknown) => {
       if (cancelled) return;
+      setReaderPhase("error");
       const message = loadError instanceof Error ? loadError.message : String(loadError);
       setError(`Could not load the recognizer. ${message}`);
     });
@@ -159,6 +168,26 @@ export default function ReviewPage({
     setSolveError(null);
   }
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (selected === null) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select")) return;
+      if (/^[1-9]$/.test(event.key)) {
+        event.preventDefault();
+        onDigit(Number(event.key));
+        return;
+      }
+      if (event.key === "0" || event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        onDigit(0);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   function onSolve() {
     if (!cells) return;
     const grid = cells.map((cell) => cell.digit);
@@ -202,6 +231,7 @@ export default function ReviewPage({
           disabled={busy}
         />
       </label>
+      {readerPhase === "loading" ? <p className="hint">Loading reader…</p> : null}
       {modelId ? <p className="model-id">Recognizer: {modelId}</p> : null}
       <p>
         <a className="secondary-link" href="#live">

@@ -57,7 +57,7 @@ let loading: Promise<tf.LayersModel> | undefined;
 
 function getModel() {
   return loading ??= tf.ready()
-    .then(() => tf.loadLayersModel("/models/digits-v2/model.json"))
+    .then(() => tf.loadLayersModel(`${import.meta.env?.BASE_URL ?? "/"}models/digits-v2/model.json`))
     .catch(error => {
       loading = undefined;
       throw error;

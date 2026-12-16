@@ -81,3 +81,47 @@ JSON plus float32 weights total 388.063 decimal KB. On macOS arm64 Apple M4,
 Node TF.js pure JS CPU took 10.969 ms median for the first 81 MNIST nonzero
 test cells (31 synchronous predict and readback runs after five warmups,
 excluding loading and input preparation). Browser timing NOT MEASURED.
+
+## S3b · SYNTHETIC full boards
+
+From the repo root run `(cd app && npm ci)`, `sh eval/run.sh` for S1 dependencies
+and then `node eval/synthetic.mjs > eval/results_synthetic.txt` with Node 26.8.1.
+The harness uses the S1 Python dependencies and data licences above, S2 TF.js
+4.22.0 CPU, [esbuild 0.25.12](https://github.com/evanw/esbuild) (MIT) and
+[mathjs 7.6.0](https://github.com/josdejong/mathjs) (Apache 2.0) from the app lock.
+Pillow decodes JPEG to RGBA. Node supplies bitmap/canvas shims and serves local
+model files through a fetch stub asserting the /Sudoku/ base. The production
+readPuzzlePhoto function performs detection, rectification and cropping, then
+calls digitsV2. Browser decoding and EXIF handling are outside this check.
+
+Seed 83 generates one 1200×1200 page per held-out font face across S2’s 18
+reserved families. Each valid completed pattern has shuffled digit identities
+and 27 cells each of printed givens, handwritten fills and blanks assigned at
+random. Puzzle uniqueness was not tested. Handwriting uses nonzero MNIST
+test images sampled without replacement by label. Chosen simulation settings
+include a 900 px grid, rotation within ±6°, independent corner offsets within
+±35 px, Gaussian blur radius 0.6–2 px, a 65–85% to 100% light gradient and
+JPEG quality 45–85. These ranges are illustrative, uncalibrated against photos.
+
+All 68/68 boards returned 81 cells and all four corners within 25 px of truth
+(chosen quarter-cell tolerance). [Confusion matrices](../eval/results_synthetic.txt)
+include every returned board, with zero representing blank.
+
+| SYNTHETIC class | S2 isolated | Pipeline | Edge mask | Mask + tight bounds |
+| --- | ---: | ---: | ---: | ---: |
+| Blank | 99.90% | 1836/1836 (100%) | 100% | 100% |
+| Printed | 99.51% | 905/1836 (49.29%) | 77.83% | 96.95% |
+| Handwritten | 98.19% | 981/1836 (53.43%) | 77.94% | 97.66% |
+
+S2 used different isolated samples. The three board columns use identical
+crops and weights. The pipeline called 614 printed and 549 handwritten digits
+blank. Printed 8→6 occurred 79 times. Handwritten 1→blank occurred 138 times.
+Replacing the outer 8 px with the crop's 75th percentile intensity reduced
+interference from grid edges. Then cropping to pixels darker than 70% of
+that paper estimate recovered most remaining losses without changing contrast,
+resampling code or weights. Empty masks retain the masked crop. These exploratory
+settings (MARGIN, INK_RATIO and CORNER_PX) were picked for diagnosis only.
+The results implicate both edge remnants and excessive margins. Evaluate
+adaptive line removal and ink bounds before resize on independent photos,
+especially faint marks and strokes touching borders. No retraining or deployed
+crop changes. Real photo accuracy is NOT MEASURED because photos are pending.

@@ -1,6 +1,6 @@
 {
-  "short_name": "Sudoku AR",
-  "name": "Sudoku Augmented Reality Demo",
+  "short_name": "Sudoku Solver",
+  "name": "Sudoku photo solver",
   "icons": [
     {
       "src": "favicon.ico",

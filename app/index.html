@@ -8,46 +8,17 @@
       content="width=device-width, initial-scale=1, minimal-ui"
     />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Sudoku Augmented Reality" />
+    <meta
+      name="description"
+      content="Photograph a partly solved Sudoku, check what was read, and solve it. Runs entirely in your browser."
+    />
     <link rel="apple-touch-icon" href="%BASE_URL%favicon.ico" />
     <link rel="manifest" href="%BASE_URL%manifest.json" />
-    <title>Sudoku Augmented Reality Demo</title>
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=UA-98353062-4"
-    ></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-
-      gtag("config", "UA-98353062-4");
-    </script>
-    <script
-      type="text/javascript"
-      src="https://ko-fi.com/widgets/widget_2.js"
-    ></script>
-    <style>
-      .floatingchat-container-wrap {
-        margin-bottom: 20px;
-      }
-    </style>
+    <title>Sudoku photo solver</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/index.tsx"></script>
-    <script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
-    <script>
-      kofiWidgetOverlay.draw("atomic14", {
-        type: "floating-chat",
-        "floating-chat.donateButton.text": "Support me",
-        "floating-chat.donateButton.background-color": "#00b9fe",
-        "floating-chat.donateButton.text-color": "#fff",
-      });
-    </script>
   </body>
 </html>
